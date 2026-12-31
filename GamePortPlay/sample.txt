@@ -1,0 +1,384 @@
+const ITEMS = [
+ {
+  "id": "nier-automata-the-end-of-yorha-edition",
+  "size": "IPA 93,3 MB · Data 10,8 GB",
+  "title": "NieR:Automata – The End of YoRHa Edition",
+  "genre": "Nhập vai",
+  "summary": "Trong NieR:Automata, bạn vào vai 2B, một chiến binh người máy thuộc lực lượng YoRHa. Cùng 9S khám phá những thành phố đổ nát trên Trái Đất, kết hợp các đòn kiếm với hỏa lực hỗ trợ của Pod và tìm hiểu vì sao những cỗ máy đối địch lại bắt đầu bắt chước con người.",
+  "category": "games"
+ },
+ {
+  "genre": "Phiêu lưu",
+  "id": "uncharted-2-ps4",
+  "title": "UNCHARTED 2 (PS4)",
+  "summary": "Trong UNCHARTED 2: Among Thieves Remastered, Nathan Drake lần theo dấu tích hạm đội mất tích của Marco Polo để tìm thung lũng Shambhala huyền thoại giữa dãy Himalaya. Bạn sẽ leo qua những phế tích, giải đố và đấu súng với lính đánh thuê trên đường tới thung lũng.",
+  "category": "games"
+ },
+ {
+  "genre": "Đối kháng",
+  "img": "https://cdn11.bigcommerce.com/s-xs1cevxe43/images/stencil/original/products/2934/14179/naruto-x-boruto-ultimate-ninja-storm-connections-agnostic__96353.1692629182.1280.1280__79564.1710979322.1280.1280__57134.1710979437.jpg?c=2",
+  "id": "naruto-x-boruto-storm-connections",
+  "title": "NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS (Full DLC)",
+  "summary": "Tái hiện những trận chiến tiêu biểu trong hành trình Naruto và Sasuke, cùng cốt truyện riêng xoay quanh Boruto. Game có hơn 130 nhân vật có thể chơi, các trận đấu ninja tốc độ cao và nhiều chế độ ngoại tuyến lẫn trực tuyến.",
+  "category": "games"
+ },
+ {
+  "genre": "Thế giới mở",
+  "img": "https://store.ubisoft.com/on/demandware.static/-/Sites-masterCatalog/de_DE/dw7565e6f5/images/large/56c494ae88a7e300458b4d72.jpg",
+  "id": "watch-dogs",
+  "title": "Watch Dogs",
+  "summary": "Vào vai Aiden Pearce, hacker và cảnh sát tự xưng ở Chicago. Dùng điện thoại để xâm nhập hệ thống thành phố, theo đuổi mục tiêu riêng và khám phá thế giới mở.",
+  "category": "games"
+ },
+ {
+  "genre": "Thế giới mở",
+  "img": "https://waz.vteximg.com.br/arquivos/ids/187665-1000-1000/103922-1-xbox_360_sleeping_dogs_box-5.jpg?v=636529499733900000",
+  "id": "sleeping-dogs",
+  "title": "Sleeping Dogs",
+  "summary": "Khám phá Hong Kong trong vai Wei Shen, cảnh sát chìm tìm cách triệt phá Hội Tam Hoàng từ bên trong. Kết hợp võ thuật, đấu súng, rượt đuổi và khám phá thành phố thế giới mở.",
+  "category": "games"
+ },
+ {
+  "genre": "Thể thao",
+  "img": "https://commons.wikimedia.org/wiki/Special:FilePath/Pro_Evolution_Soccer_2017_Dortmund_(36851111485).jpg?width=900",
+  "id": "pes-2017",
+  "title": "PES 2017",
+  "summary": "PES 2017 là game mô phỏng bóng đá với cơ chế Real Touch, chuyển động cầu thủ tự nhiên và AI thích ứng theo lối chơi. Xây dựng đội hình, thi đấu và trải nghiệm các chế độ như Master League và myClub.",
+  "category": "games"
+ },
+ {
+  "id": "ufc-undisputed-3",
+  "size": "IPA 39,9 MB · ISO 7,8 GB",
+  "title": "UFC 3 (Undisputed)",
+  "genre": "Đối kháng",
+  "summary": "Game đối kháng MMA đưa người chơi vào các trận đấu UFC và PRIDE. Tạo võ sĩ, tập luyện và tiến bộ qua Career Mode; game có hơn 150 võ sĩ cùng bộ luật PRIDE riêng.",
+  "img": "https://i5.walmartimages.com/seo/UFC-Undisputed-3-Video-Game-PlayStation-3_a9f07b96-03bf-4cbb-b584-c45f8b8b4ad7.158fa0e038b484d2f33628b8ca84c334.jpeg?odnBg=FFFFFF&odnHeight=768&odnWidth=768",
+  "category": "games"
+ },
+ {
+  "id": "fifa-21",
+  "size": "15 GB",
+  "title": "FIFA 21",
+  "genre": "Thể thao",
+  "summary": "EA SPORTS FIFA 21 là game mô phỏng bóng đá với các chế độ Career Mode, FIFA Ultimate Team và VOLTA Football. Người chơi xây dựng đội bóng, thi đấu trong sân vận động hoặc bóng đá đường phố và trải nghiệm các cải tiến về điều khiển, chuyển động cầu thủ.",
+  "category": "games"
+ },
+ {
+  "id": "deadpool",
+  "size": "8 GB",
+  "title": "DEADPOOL",
+  "genre": "Hành động",
+  "summary": "Deadpool là game hành động bắn súng kết hợp cận chiến góc nhìn thứ ba. Trong vai lính đánh thuê lắm lời, người chơi dùng kiếm và súng, chiến đấu cùng Cable và nhóm X-Men, với nhiều màn hài hước phá vỡ bức tường thứ tư.",
+  "img": "deadpool-cover.png",
+  "category": "games"
+ },
+ {
+  "id": "the-amazing-spider-man-2",
+  "size": "8,1 GB",
+  "title": "The Amazing Spider-Man 2",
+  "genre": "Hành động",
+  "summary": "Game hành động phiêu lưu thế giới mở với Spider-Man tại New York.",
+  "img": "https://trashbox.ru/files/215205_b1518c/1394738697_4.jpg",
+  "category": "games"
+ },
+ {
+  "id": "pokemon-legends-za",
+  "size": "7,2 GB",
+  "title": "POKEMON LEGENDS ZA",
+  "genre": "Nhập vai",
+  "summary": "Pokémon Legends: Z-A đưa người chơi trở lại Lumiose City, nơi con người và Pokémon cùng tham gia kế hoạch tái phát triển đô thị. Khám phá thành phố, gặp các Pokémon mới và tranh tài trong những trận đấu thời gian thực tại Z-A Battle Club.",
+  "img": "https://pbs.twimg.com/media/GsCcozdXwAA4Y18.jpg",
+  "category": "games"
+ },
+ {
+  "id": "jujutsu-kaisen-cursed-clash",
+  "size": "10,3 GB",
+  "title": "JUJUTSU KAISEN CURSED CLASH",
+  "genre": "Đối kháng",
+  "summary": "Game hành động đối kháng 2 đấu 2 dựa trên Jujutsu Kaisen. Ghép cặp chú thuật sư hoặc chú linh, phối hợp kỹ thuật nguyền rủa và tăng sức mạnh trong trận để tung ra những đòn đánh quyết định.",
+  "img": "https://static.bandainamcoent.eu/high/jujutsu-kaisen/jujutsu-kaisen-cursed-clash/00-page-setup/JJK-header-mobile2.jpg",
+  "category": "games"
+ },
+ {
+  "id": "super-mario-odyssey",
+  "size": "5,9 GB",
+  "title": "SUPER MARIO ODYSSEY",
+  "genre": "Phiêu lưu",
+  "summary": "Mario chu du qua nhiều vương quốc để giải cứu Peach, với Cappy đồng hành và cho phép Mario mượn năng lực của nhiều nhân vật, sinh vật khác nhau. Khám phá các khu vực, tìm Power Moon và mở rộng hành trình trên tàu Odyssey.",
+  "img": "https://static.wikia.nocookie.net/nintendo/images/5/5d/Super_Mario_Odyssey_%28NA%29_%28E3%29.jpg/revision/latest/scale-to-width-down/1200?cb=20170615163912&path-prefix=en",
+  "category": "games"
+ },
+ {
+  "id": "hollow-knight-silksong-sea-of-sorrow",
+  "size": "2,2 GB",
+  "title": "HOLLOW KNIGHT SILKSONG SEA OF SORROW",
+  "genre": "Hành động",
+  "summary": "Hành động phiêu lưu. Khám phá thế giới Pharloom rộng lớn trong vai Hornet cùng bản mở rộng Sea of Sorrow đầy thử thách.",
+  "img": "https://image.api.playstation.com/vulcan/ap/rnd/202209/0101/FKcRXNtkuNwC7bL24mgznJq5.png",
+  "category": "games"
+ },
+ {
+  "id": "ori-and-the-blind-forest-definitive-edition",
+  "size": "3,29 GB",
+  "title": "ORI AND THE BLIND FOREST: DEFINITIVE EDITION",
+  "genre": "Phiêu lưu",
+  "summary": "Game phiêu lưu đi cảnh với đồ họa nghệ thuật và cốt truyện cảm động.",
+  "img": "https://cdna.artstation.com/p/assets/images/images/004/162/094/large/airborn-studios-johannes-figlhuber-orideboxartflat.jpg?1480951974",
+  "category": "games"
+ },
+ {
+  "id": "pokemon-legends-arceus",
+  "size": "4,3 GB",
+  "title": "POKEMON LEGENDS: ARCEUS",
+  "genre": "Nhập vai",
+  "summary": "Trong vai thành viên Đội Khảo sát Galaxy, bạn khám phá vùng Hisui thời cổ đại để ghi chép Pokémon vào Pokédex. Quan sát tập tính, lén tiếp cận và ném Poké Ball trực tiếp ngoài thực địa trước khi bước vào các trận chiến.",
+  "img": "https://upload.wikimedia.org/wikipedia/vi/9/9c/Pokemon_Legends_Arceus_cover.jpg",
+  "category": "games"
+ },
+ {
+  "id": "ao-tennis-2",
+  "size": "7 GB",
+  "title": "AO TENNIS 2",
+  "genre": "Thể thao",
+  "summary": "Game mô phỏng quần vợt với chế độ sự nghiệp và giải đấu Australian Open.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/d/d4/Ao-tennis-2-cover.jpg",
+  "category": "games"
+ },
+ {
+  "id": "red-dead-redemption-appstore",
+  "size": "8 GB",
+  "title": "RED DEAD REDEMPTION (APPSTORE)",
+  "genre": "Thế giới mở",
+  "summary": "Theo chân John Marston trong miền Viễn Tây và Mexico khi anh truy tìm những người đồng đội cũ để bảo vệ gia đình. Cuộc phiêu lưu thế giới mở kết hợp đấu súng, cưỡi ngựa, săn bắn và các hoạt động nơi biên cương.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/a/a7/Red_Dead_Redemption.jpg",
+  "category": "games"
+ },
+ {
+  "id": "batman-arkham-city",
+  "size": "14 GB",
+  "title": "BATMAN ARKHAM CITY",
+  "genre": "Hành động",
+  "summary": "Batman đối đầu với các băng nhóm và phản diện trong Arkham City, khu vực nhà tù khổng lồ được dựng lên giữa Gotham. Điều tra manh mối, di chuyển trên mái nhà và kết hợp chiến đấu với kỹ năng của Hiệp sĩ Bóng đêm.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/0/00/Batman_Arkham_City_Game_Cover.jpg",
+  "category": "games"
+ },
+ {
+  "id": "persona-4-golden",
+  "size": "8,1 GB",
+  "title": "PERSONA 4 GOLDEN",
+  "genre": "Nhập vai",
+  "summary": "Tại thị trấn Inaba, một chuỗi án mạng bí ẩn gắn với lời đồn về Midnight Channel kéo nhóm học sinh vào thế giới bên kia màn hình TV. Điều tra vụ việc bằng các trận chiến nhập vai, đồng thời xây dựng tình bạn và trải nghiệm đời sống học đường.",
+  "img": "https://static.wikia.nocookie.net/megamitensei/images/f/fc/P4Gboxart.jpg/revision/latest?cb=20120409194422",
+  "category": "games"
+ },
+ {
+  "id": "little-nightmares-ii",
+  "size": "3.41 GB",
+  "title": "LITTLE NIGHTMARES II",
+  "genre": "Kinh dị",
+  "summary": "Bạn điều khiển Mono, cậu bé mắc kẹt trong thế giới bị biến dạng bởi tín hiệu từ một tòa tháp xa xôi. Cùng Six vượt qua trường học, khu rừng và những cư dân đáng sợ, giải đố và tìm cách khám phá bí mật Signal Tower.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/8/84/Little_Nightmares_II_cover.jpg",
+  "category": "games"
+ },
+ {
+  "id": "stray",
+  "size": "402,8 MB",
+  "title": "STRAY",
+  "genre": "Phiêu lưu",
+  "summary": "Một chú mèo lạc đường phải tìm lối về qua những con hẻm neon của thành phố cyberpunk bị bỏ hoang, nơi robot sinh sống. Leo trèo, lẩn tránh nguy hiểm, tương tác với cư dân và lần theo manh mối về bí ẩn của thành phố.",
+  "img": "https://upload.wikimedia.org/wikipedia/vi/f/f1/Stray_cover_art.jpg",
+  "category": "games"
+ },
+ {
+  "id": "dead-cells",
+  "size": "1,37 GB",
+  "title": "DEAD CELLS",
+  "genre": "Hành động",
+  "summary": "Game hành động đi cảnh kết hợp roguelite và Metroidvania: khám phá lâu đài thay đổi qua mỗi lượt, chiến đấu nhịp độ nhanh và mở khóa nâng cấp lâu dài. Mỗi lần thất bại, bạn có thể thử lộ trình và cách xây dựng nhân vật khác.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/1/1f/Dead_cells_cover_art.png",
+  "category": "games"
+ },
+ {
+  "id": "assassins-creed-4",
+  "size": "13,34 GB",
+  "title": "ASSASSINS CREED 4",
+  "genre": "Hành động",
+  "summary": "Vào vai Edward Kenway, thuyền trưởng hải tặc hoạt động ở vùng Caribbean trong thời đại cướp biển. Lái tàu, khám phá đảo và thành phố, săn kho báu và bị cuốn vào cuộc xung đột giữa Hội Sát Thủ với các Hiệp Sĩ Templar.",
+  "img": "https://i.ebayimg.com/images/g/MEcAAOSwCQZkUy9h/s-l1200.jpg",
+  "category": "games"
+ },
+ {
+  "id": "crysis-remastered",
+  "size": "6,51 GB",
+  "title": "CRYSIS REMASTERED",
+  "genre": "Bắn súng",
+  "summary": "Một nhiệm vụ giải cứu trên quần đảo Lingshan biến thành cuộc chiến với lực lượng ngoài hành tinh. Bộ giáp Nanosuit cho phép lựa chọn tốc độ, sức mạnh, giáp hoặc tàng hình để thích ứng trong các màn bắn súng và khám phá bán mở.",
+  "img": "https://cdn.uc.assets.prezly.com/60da4c38-0d54-4bef-8481-a5dc6829c6f7/",
+  "category": "games"
+ },
+ {
+  "id": "dragon-ball-z-kakarot",
+  "size": "15,29 GB",
+  "title": "DRAGON BALL Z KAKAROT",
+  "genre": "Nhập vai",
+  "summary": "Sống lại các saga Dragon Ball Z qua hành trình của Goku: chiến đấu với những đối thủ quen thuộc, khám phá chiến trường rộng và thực hiện các hoạt động như bay, câu cá, ăn uống, luyện tập. Game kết hợp nhập vai hành động với những trận đấu trùm.",
+  "img": "https://static.wikia.nocookie.net/dragonball/images/c/c0/DBZ_Kakarot_Box_Art.jpg/revision/latest?cb=20260121013336",
+  "category": "games"
+ },
+ {
+  "id": "super-mario-galaxy",
+  "size": "3,28 GB",
+  "title": "SUPER MARIO GALAXY",
+  "genre": "Phiêu lưu",
+  "summary": "Phiêu lưu ngoài không gian qua các hành tinh đầy sáng tạo cùng Mario.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/7/76/SuperMarioGalaxy.jpg",
+  "category": "games"
+ },
+ {
+  "id": "my-hero-academia",
+  "size": "7,65 GB",
+  "title": "MY HERO ACADEMIA",
+  "genre": "Đối kháng",
+  "summary": "Game hành động đối kháng dựa trên bộ anime My Hero Academia.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/4/41/My_Hero_One%27s_Justice_cover.jpg",
+  "category": "games"
+ },
+ {
+  "id": "prince-of-persia-lost-crown",
+  "size": "2,33 GB",
+  "title": "PRINCE OF PERSIA LOST CROWN",
+  "genre": "Hành động",
+  "summary": "Hành động phiêu lưu đi cảnh với cơ chế chiến đấu và điều khiển thời gian.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/a/a0/Prince_of_Persia_The_Lost_Crown_cover_art.jpg",
+  "category": "games"
+ },
+ {
+  "genre": "Hành động",
+  "img": "https://upload.wikimedia.org/wikipedia/en/9/97/Mirror%27s_Edge.jpg",
+  "id": "mirrors-edge",
+  "title": "MIRROR'S EDGE",
+  "summary": "Hành động parkour góc nhìn thứ nhất tốc độ cao.",
+  "category": "games"
+ },
+ {
+  "id": "demon-slayer-hinokami-chronicles-2",
+  "size": "17.67 GB",
+  "title": "DEMON SLAYER HINOKAMI CHRONICLES 2",
+  "genre": "Đối kháng",
+  "summary": "Hành động đối kháng anime. Tiếp tục hành trình diệt quỷ của Tanjiro và các Trụ Cột với hệ thống chiêu thức nâng cấp.",
+  "img": "https://image.api.playstation.com/vulcan/ap/rnd/202504/1707/5838807383baec8d94aaad989ca3f7c654e1efc2a1da66c2.png",
+  "category": "games"
+ },
+ {
+  "id": "fifa-22",
+  "size": "69.0 MB",
+  "title": "FIFA 22",
+  "genre": "Thể thao",
+  "summary": "Bóng đá. Trải nghiệm các trận cầu đỉnh cao với chuyển động chân thực, xây dựng đội hình mơ ước và chinh phục nhiều giải đấu hấp dẫn.",
+  "img": "https://upload.wikimedia.org/wikipedia/en/6/6c/FIFA_22_Cover.jpg",
+  "category": "games"
+ },
+ {
+  "genre": "Đối kháng",
+  "img": "https://image.api.playstation.com/cdn/EP0700/CUSA06210_00/p4461AvBMbNi2S9dsmKloUhD4iMbJbaH.png",
+  "id": "naruto-storm-4-road-to-boruto",
+  "title": "Naruto Shippuden: Ultimate Ninja Storm 4 Road to Boruto",
+  "summary": "Game đối kháng hành động trong thế giới Naruto, mở rộng cốt truyện với Boruto và thế hệ ninja mới.",
+  "category": "games"
+ },
+ {
+  "id": "demon-slayer-hinokami-chronicles",
+  "size": "173.8 MB",
+  "title": "Demon Slayer: Kimetsu no Yaiba – The Hinokami Chronicles",
+  "genre": "Đối kháng",
+  "summary": "Game hành động đối kháng dựa trên thế giới Kimetsu no Yaiba.",
+  "img": "https://www.nintendo.com/eu/media/images/11_square_images/games_18/nintendo_switch_5/1x1_NSwitch_DemonSlayerKimetsuNoYaibaTheHinokamiChronicles_image500w.jpg",
+  "category": "games"
+ },
+ {
+  "id": "db-sparking-zero",
+  "size": "692.4 MB",
+  "title": "Dragon Ball: Sparking! ZERO",
+  "genre": "Đối kháng",
+  "summary": "Game đối kháng Dragon Ball với dàn nhân vật và trận đấu tốc độ cao.",
+  "img": "https://cdn11.bigcommerce.com/s-xs1cevxe43/images/stencil/1280x1280/products/2959/14517/dragon-ball-sparking-zero__75998.1736211508.jpg?c=2",
+  "category": "games"
+ },
+ {
+  "id": "naruto-storm-3",
+  "size": "6.85 GB",
+  "title": "Naruto Storm 3 Full Burst",
+  "genre": "Đối kháng",
+  "summary": "Đối kháng anime. Theo chân Naruto trong Đại chiến Ninja lần thứ tư, kết hợp nhẫn thuật với đòn hỗ trợ của đồng đội để xoay chuyển trận đấu.",
+  "img": "https://media.gamestop.com/i/gamestop/10110542/NARUTO-SHIPPUDEN-Ultimate-Ninja-STORM-3-Full-Burst---PlayStation-3?fmt=auto&h=768&w=768",
+  "category": "games"
+ },
+ {
+  "id": "gta-5",
+  "size": "38.05 GB",
+  "title": "Grand Theft Auto V (GTA 5)",
+  "genre": "Thế giới mở",
+  "summary": "Hành động thế giới mở. Khám phá Los Santos qua câu chuyện của Michael, Franklin và Trevor, ba nhân vật có vai trò riêng trong những phi vụ lớn.",
+  "img": "https://img.huffingtonpost.com/asset/5d02bf252400005117909416.jpeg?ops=scalefit_1440",
+  "category": "games"
+ },
+ {
+  "id": "lego-star-wars-skywalker-saga",
+  "size": "17.8 GB",
+  "title": "LEGO® Star Wars™: The Skywalker Saga",
+  "genre": "Hành động",
+  "summary": "Phiêu lưu hành động. Chơi lại câu chuyện của chín phần phim Star Wars qua những màn đấu kiếm ánh sáng, lái phi thuyền và giải đố bằng gạch LEGO.",
+  "img": "https://static.gabestore.ru/product/1VsH92kBN6oPyTeY_7BqtGHzEuEIJ1d4.jpg",
+  "category": "games"
+ },
+ {
+  "id": "lego-2k-drive",
+  "size": "6,07 GB",
+  "title": "LEGO 2K Drive",
+  "genre": "Đua xe",
+  "summary": "Đua xe thế giới mở. Tự ráp xe bằng gạch LEGO rồi chuyển giữa xe đường phố, xe địa hình và thuyền khi lao từ đường nhựa xuống mặt nước.",
+  "img": "https://i5.walmartimages.com/seo/LEGO-2K-Drive-PlayStation-4_58beafa6-5333-4313-a0c3-0a01a26dd40e.7f00442c71632482de1b0363832505ee.jpeg",
+  "category": "games"
+ },
+ {
+  "genre": "Hành động",
+  "img": "https://www.gamecity.ne.jp/shingeki2/images/package.jpg",
+  "id": "attack-on-titan-2",
+  "title": "Attack on Titan 2 — iOS Port",
+  "summary": "Hành động. Tham gia Trinh Sát Đoàn, sử dụng bộ cơ động và chiến đấu với các Titan.",
+  "category": "games"
+ },
+ {
+  "id": "dragon-ball-xenoverse-2",
+  "size": "6,61 GB",
+  "title": "DRAGON BALL XENOVERSE 2",
+  "genre": "Đối kháng",
+  "summary": "Đối kháng 3D. Tạo chiến binh của riêng bạn, học chiêu từ các sư phụ và cùng Trunks sửa lại những biến cố trong lịch sử Dragon Ball.",
+  "img": "https://static.bandainamcoent.eu/high/dragon-ball/dragonball-xenoverse-2/00-page-setup/dbxv2_game-thumbnail.jpg",
+  "category": "games"
+ },
+ {
+  "genre": "Hành động",
+  "img": "https://www.vsi.tv/fileadmin/_processed_/8/0/csm_PUBG_1f6c103988.jpg",
+  "id": "vnhax-pubg-mobile",
+  "title": "FREE CRACK VNHAX PUBG MOBILE IOS",
+  "summary": "Menu PUBG Mobile iOS do bên thứ ba cung cấp.",
+  "category": "games"
+ },
+ {
+  "genre": "Hành động",
+  "img": "https://i0.wp.com/finalweapon.net/wp-content/uploads/2025/06/Delta-Force-Releasing-on-PlayStation-5-and-Xbox-Series-XS-on-August-19.webp?fit=2500%2C1389&ssl=1",
+  "id": "delta-phot-alpha",
+  "title": "DELTA PHỌT ALPHA",
+  "summary": "Bản IPA chỉnh sửa của Delta Force Mobile, kèm cấu hình DNS; chạm ba ngón tay để mở menu. Đây là bản không chính thức do bên thứ ba cung cấp.",
+  "category": "games"
+ },
+ {
+  "genre": "MOBA",
+  "img": "https://vcdn1-vnexpress.vnecdn.net/2024/03/11/1709806758955-1709806763-1710129737.png?dpr=1&fit=crop&h=408&q=100&s=PNIRCbPFMOmes1AW3tJZ2g&w=680",
+  "id": "lien-quan-hack-menu",
+  "title": "Liên Quân Hack Menu Antiband",
+  "summary": "Liên Quân Mobile là game MOBA 5v5: chọn tướng, phối hợp cùng đồng đội, tranh mục tiêu và phá nhà chính đối phương. Ảnh và IPA ở đây là bản mod không chính thức do bên thứ ba cung cấp.",
+  "category": "games"
+ }
+];

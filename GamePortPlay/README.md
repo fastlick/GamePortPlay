@@ -1,0 +1,13 @@
+# GamePort Play 2.1 • iPhone ARM64, iOS 18+
+
+Modified by GamePort, 2026-12-31. This is an unofficial, modified build of LiveContainer 3.8.18, distributed under GNU AGPL v3, without warranty. Original copyright notices and license are retained. Source and build scripts accompany the IPA. The separate app identifier com.fastlick.gameport.play.host keeps v2.0 data separate. Do not install over an existing LiveContainer installation. Both register the same URL scheme.
+
+## Sử dụng
+
+Ký IPA bằng phương thức tương thích với LiveContainer, giữ các extension cần thiết. Mở Settings để thiết lập ký JIT-less trong ứng dụng. Chỉ nhập game bạn tin cậy và có quyền sử dụng. Mã khách có thể truy cập dữ liệu khác trong ứng dụng này. Không nhập ứng dụng ngân hàng, mật khẩu hoặc tài khoản nhạy cảm.
+
+Vào IPA, nhấn + để nhập từng tệp. Với IPA đã tải trong Play, chọn Tệp → game → Tải về → Thao tác → Nhập vào kho IPA. Mở thử từ kho IPA. Trong Play chọn game → Thiết lập chơi → chọn IPA vừa nhập. Có thể thêm game riêng bằng dấu + ở Thư viện. Không gán game bị ẩn, khóa hoặc cần JIT. Nút Chơi gửi yêu cầu nội bộ không JIT qua bộ quản lý IPA. Nếu game không tương thích, đừng coi việc nhập thành công là đã chơi được. Dữ liệu trong Documents/GamePort tách khỏi thư mục khách. Save và mod cần sao chép thủ công vào đúng nơi game hỗ trợ.
+
+## Reproduction
+
+From https://github.com/fastlick/GamePortPlay/tree/main/GamePortPlay, use a clean checkout of https://github.com/LiveContainer/LiveContainer at 527ea7ec64b4a2ac9de4016cc7d20969a32e81f1 with submodules in a sibling Host directory. Run bash build.sh ../Host on a macOS runner with Xcode. The source archive includes a pristine Host snapshot, the pinned litehook dependency, Package.resolved, integration script and GamePort source. From an extracted archive run cd Source/GamePortPlay and then bash build.sh ../Host. Use a fresh extraction each time. The script checks the bundled source manifest before applying changes. The overlay modifies app identity, icon, default navigation, internal guest request routing and download callbacks. LiveContainer remains responsible for signing and guest launch. No signing identity, guest game or separate SideStore distribution is packaged. Use trusted IPA files only. See https://livecontainer.github.io/ for upstream documentation.

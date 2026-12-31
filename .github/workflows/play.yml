@@ -1,0 +1,42 @@
+name: GamePort Play 2.1 integrated
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['GamePortPlay/**', '.github/workflows/play.yml']
+permissions:
+  contents: read
+concurrency:
+  group: play-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: LiveContainer/LiveContainer
+          ref: 527ea7ec64b4a2ac9de4016cc7d20969a32e81f1
+          path: Host
+          submodules: recursive
+          persist-credentials: false
+      - name: Build GamePort plus LiveContainer
+        working-directory: GamePortPlay
+        run: bash build.sh ../Host
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GamePort-Play-2.1-ARM64
+          path: |
+            GamePortPlay/out/*.ipa
+            GamePortPlay/out/SHA256.txt
+            GamePortPlay/out/verification.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GamePort-Play-2.1-Source
+          path: GamePortPlay/out/*Source.zip
+          if-no-files-found: error
