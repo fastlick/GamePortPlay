@@ -3,6 +3,7 @@ import WebKit
 
 struct Provider:Identifiable {
     var url:URL
+    var expected:String?
     var id:String {url.absoluteString}
     static func matches(_ u:URL)->Bool {
         guard let host=u.host?.lowercased(),u.scheme=="https" else {return false}
@@ -116,9 +117,10 @@ struct ProviderSheet:View {
                     Text(u.lastPathComponent).bold()
                     Button("Nhập vào "+game.title){
                         do {
+                            if item.expected=="Data" && u.pathExtension.lowercased()=="ipa" {throw GPError.invalid("Nguồn Data trả IPA. Hãy kiểm tra lại.")}
                             let dest=try Disk.unique(Disk.dir(game.id,"Downloads"),u.lastPathComponent)
                             try Disk.fm.moveItem(at:u,to:dest)
-                            lib.queueFiles([dest],game:game,host:host)
+                            lib.queueFiles([dest],game:game,host:host,expected:item.expected)
                             dismiss()
                         } catch {session.status=error.localizedDescription}
                     }.buttonStyle(.borderedProminent)

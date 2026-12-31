@@ -19,6 +19,6 @@ From https://github.com/fastlick/GamePortPlay/tree/main/GamePortPlay, use a clea
 
 ### Data trong 2.3
 
-ZIP, RAR và RAR5 đơn phần được giải nén bằng libarchive hệ thống. Giữ gói gốc. Cần dung lượng cho cả hai bản và 512 MiB dự phòng. Tối đa 50.000 mục và 96 GiB sau giải nén. Không tự xử lý gói có mật khẩu, nhiều phần, lồng nhau hoặc nhiều IPA. Chỉ nhập gói tin cậy có quyền sử dụng.
+ZIP, RAR và RAR5 đơn phần được giải nén bằng libarchive hệ thống. Giữ gói gốc. Cần dung lượng cho cả hai bản và 512 MiB dự phòng. Tối đa 128 mục cấp đầu, 50.000 mục tổng cộng và 96 GiB sau giải nén. Không tự xử lý gói có mật khẩu, nhiều phần, lồng nhau hoặc nhiều IPA. Chỉ nhập gói tin cậy có quyền sử dụng.
 
-Mỗi game có thể lưu thư mục đích riêng trong Documents ở Cài nhanh → Thư mục Data. Nếu chưa nhận diện được đường dẫn, kiểm tra hướng dẫn của bản port trước khi lưu. Giữ nguyên cây thư mục, bỏ tiền tố Documents chung, không hợp nhất thư mục trùng tên. Đường dẫn được lưu không chứng minh game tương thích. Các bản port cần Library hoặc cấu trúc riêng có thể cần thao tác thủ công.
+Mỗi game có thể lưu thư mục đích riêng trong Documents ở Cài nhanh → Thư mục Data. Nếu chưa nhận diện được đường dẫn, kiểm tra hướng dẫn của bản port trước khi lưu. Giữ nguyên cây thư mục, tự gắn vào Documents khi gói có tiền tố Documents chung và chưa cấu hình đường dẫn khác, không hợp nhất thư mục trùng tên. Đường dẫn được lưu không chứng minh game tương thích. Các bản port cần Library hoặc cấu trúc riêng có thể cần thao tác thủ công.

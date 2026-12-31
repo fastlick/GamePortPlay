@@ -316,7 +316,7 @@ struct QuickSetup:View {
             if let path=profile.dataLocation {Label(path,systemImage:"folder.fill").font(.caption).textSelection(.enabled)}
             ForEach(Array((game.actions ?? []).enumerated()),id:\.offset){_,r in
                 if let u=r.url,Provider.matches(u) {
-                    Button {provider=Provider(url:u)} label:{
+                    Button {provider=Provider(url:u,expected:PackagePlan.role(r.label))} label:{
                         Label(r.label+" • "+(u.host ?? ""),systemImage:"arrow.down.app")
                     }
                 }

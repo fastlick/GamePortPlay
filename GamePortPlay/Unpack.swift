@@ -3,7 +3,7 @@ import Foundation
 enum Unpack {
     static let archives=["zip","rar"]
     static let accepted=["ipa","iso","img","bin","pak","obb","romfs","dat"]+archives
-    static func extract(_ source:URL, limit:Int64) throws -> [String] {
+    static func extract(_ source:URL, limit:Int64) throws -> (names:[String],documents:Bool) {
         let bad=GPError.invalid("Gói lỗi, không an toàn hoặc cần giải nén thủ công.")
         let full=GPError.invalid("Không đủ dung lượng giải nén.")
         let fm=FileManager.default
@@ -65,17 +65,20 @@ enum Unpack {
             let u=stage.appendingPathComponent(p)
             moves.append((u,try Disk.unique(root,u.lastPathComponent)))
         }
-        if others.count==1,let p=others.first,accepted.contains((p as NSString).pathExtension.lowercased()),!archives.contains((p as NSString).pathExtension.lowercased()) {
+        let documents = !others.isEmpty && others.allSatisfy{$0.hasPrefix("Documents/")}
+        if others.count==1,(!documents || others.first?.split(separator:"/").count==2),let p=others.first,accepted.contains((p as NSString).pathExtension.lowercased()),!archives.contains((p as NSString).pathExtension.lowercased()) {
             let u=stage.appendingPathComponent(p)
             moves.append((u,try Disk.unique(root,u.lastPathComponent)))
         } else if !others.isEmpty {
-            let base=others.allSatisfy{$0.hasPrefix("Documents/")} ? stage.appendingPathComponent("Documents"):stage
+            let base=documents ? stage.appendingPathComponent("Documents"):stage
             let names=Set(others.map{$0.split(separator:"/")[base==stage ? 0:1]})
             for part in names {
                 let name=String(part)
                 moves.append((base.appendingPathComponent(name),try Disk.unique(root,name)))
             }
         }
+        // Keep the persisted transfer list bounded even for flat archives.
+        guard moves.count<=128 else {throw GPError.invalid("Quá nhiều mục cấp đầu. Giải nén thủ công.")}
         var done=[(URL,URL)]()
         do {
             for pair in moves {
@@ -86,6 +89,6 @@ enum Unpack {
             for pair in done.reversed(){try? fm.moveItem(at:pair.1,to:pair.0)}
             throw error
         }
-        return moves.map{$0.1.lastPathComponent}
+        return (moves.map{$0.1.lastPathComponent},documents)
     }
 }

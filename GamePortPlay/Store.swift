@@ -206,13 +206,13 @@ extension Library {
                 try Disk.valid(name)
                 let file=try Disk.dir(id,"Downloads").appendingPathComponent(name)
                 let attrs=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.isDirectoryKey])
-                if attrs.isRegularFile==true,attrs.isSymbolicLink != true,Unpack.archives.contains(file.pathExtension.lowercased()),role != "Expanded" {
+                if attrs.isRegularFile==true,attrs.isSymbolicLink != true,Unpack.archives.contains(file.pathExtension.lowercased()),role != "Expanded",role != "Documents" {
                     extracting=true
                     queue.rows[i].status="Đang giải nén…"
                     Task {
                         defer {extracting=false;continueSetup(host)}
                         do {
-                            let names=try await Task.detached(priority:.utility) {
+                            let (names,documents)=try await Task.detached(priority:.utility) {
                                 try Unpack.extract(file,limit:Disk.available()-536870912)
                             }.value
                             if let j=queue.rows.firstIndex(where:{$0.id==job.id}) {
@@ -222,7 +222,7 @@ extension Library {
                             for n in names {
                                 let ipa=n.lowercased().hasSuffix(".ipa")
                                 let hold=ipa && role=="Data"
-                                queue.rows.insert(Download(id:Int.random(in:Int.min ... -1),game:id,name:n,progress:1,status:hold ? "IPA trong Data • Nhập thủ công":"Đã giải nén",active:false,role:hold ? nil:(ipa ? "IPA":"Expanded"),saved:n),at:0)
+                                queue.rows.insert(Download(id:Int.random(in:Int.min ... -1),game:id,name:n,progress:1,status:hold ? "IPA trong Data • Nhập thủ công":"Đã giải nén",active:false,role:hold ? nil:(ipa ? "IPA":(documents ? "Documents":"Expanded")),saved:n),at:0)
                             }
                         } catch {
                             if let j=queue.rows.firstIndex(where:{$0.id==job.id}) {
@@ -252,7 +252,7 @@ extension Library {
                 guard !queue.rows.contains(where:{$0.game==id && $0.role=="IPA" && ($0.active || $0.saved != nil)}) else {continue}
                 queue.rows[i].role=nil
                 let known=PackagePlan.target(name,id:bid)
-                guard known != nil || p.dataDir != nil else {
+                guard known != nil || p.dataDir != nil || role=="Documents" else {
                     queue.rows[i].role=role
                     queue.rows[i].status="Chọn đường dẫn Data trong Cài nhanh"
                     continue
@@ -307,7 +307,7 @@ extension Library {
             for i in Transfers.shared.rows.indices where Transfers.shared.rows[i].game==game && Transfers.shared.rows[i].role=="Data" {Transfers.shared.rows[i].role=nil}
         }
     }
-    func queueFiles(_ files:[URL],game:Game,host:SharedModel) {
+    func queueFiles(_ files:[URL],game:Game,host:SharedModel,expected:String?=nil) {
         Task {
             do {
                 let items=try await Task.detached { () throws -> [String] in
@@ -327,7 +327,7 @@ extension Library {
                     return names
                 }.value
                 for name in items {
-                    let role=name.lowercased().hasSuffix(".ipa") ? "IPA":(Unpack.archives.contains((name as NSString).pathExtension.lowercased()) ? "Package":"Data")
+                    let role=name.lowercased().hasSuffix(".ipa") ? "IPA":(Unpack.archives.contains((name as NSString).pathExtension.lowercased()) ? (expected=="Data" ? "Data":"Package"):"Data")
                     Transfers.shared.rows.insert(Download(id:Int.random(in:Int.min ... -1),game:game.id,name:game.title+" · "+name,progress:1,status:"Đã nhập tệp",active:false,role:role,saved:name),at:0)
                 }
                 continueSetup(host)
