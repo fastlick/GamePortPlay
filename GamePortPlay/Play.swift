@@ -74,7 +74,7 @@ struct Home:View {
                     if lib.syncing {ProgressView()} else {Button {Task{await lib.sync()}} label:{Image(systemName:"arrow.clockwise").padding(8)}.accessibilityLabel("Đồng bộ")}
                 }
                 Picker("Kho game",selection:$lib.selected){Text("Khám phá").tag(0);Text("Thư viện").tag(1)}.pickerStyle(.segmented)
-                if !GPDevelopmentHost(){Label("Thiếu get-task-allow • Chỉ mở game cài riêng",systemImage:"arrow.up.forward.app").font(.footnote).foregroundStyle(.orange)}
+                NavigationLink {WebArcade()} label:{HStack {Image(systemName:"gamecontroller.fill").font(.title);VStack(alignment:.leading){Text("Chơi trực tiếp").font(.headline);Text("IPA HTML5 • Không cần bật JIT").font(.caption)};Spacer();Image(systemName:"chevron.right")}.padding(14).foregroundStyle(mint).background(mint.opacity(0.12),in:RoundedRectangle(cornerRadius:16))}.buttonStyle(.plain)
                 HStack {
                     Button {host.selectedTab="apps"} label:{Label("IPA · \(host.apps.filter{!$0.appInfo.isLocked}.count)",systemImage:"square.stack.3d.up.fill")}
                     Spacer()
@@ -180,7 +180,7 @@ struct Detail:View {
             }
             if !GPDevelopmentHost(){
                 Section("Game cài riêng"){
-                    Text("Bản cài thiếu get-task-allow. Cài game native hỗ trợ chạy không JIT riêng trên iPhone, rồi chọn Cấu hình khởi chạy. IPA tải về chỉ được lưu. Data cần nhập riêng.")
+                    Text("Bản cài thiếu get-task-allow. Với IPA HTML5, dùng Chơi trực tiếp ở trang Play. Cài game native hỗ trợ chạy không JIT riêng trên iPhone, rồi chọn Cấu hình khởi chạy. IPA tải về chỉ được lưu. Data cần nhập riêng.")
                 }
             }
             QuickSetup(game:game)
@@ -324,7 +324,7 @@ struct GPSettings:View{
     @AppStorage("gp.sync") var sync=true
     var body:some View{
         Form{
-            Section("GamePort Play 2.8.0 • ARM64"){
+            Section("GamePort Play 2.9.0 • ARM64"){
                 NavigationLink("Chuyển game và Data"){GPMoveView()}
                 Toggle("Đồng bộ khi mở",isOn:$sync)
                 Button("Đồng bộ ngay"){Task{await lib.sync()}}.disabled(lib.syncing)

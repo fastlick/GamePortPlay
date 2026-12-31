@@ -79,7 +79,7 @@ struct GPCertView:View {
                     Label("Có get-task-allow",systemImage:"checkmark.circle").foregroundStyle(.green)
                 } else {
                     Label("Thiếu get-task-allow",systemImage:"exclamationmark.triangle").foregroundStyle(.orange)
-                    Text("Dùng Play → game → Cấu hình khởi chạy để mở game cài riêng. LiveContainer cần bản ký Apple Development có get-task-allow.")
+                    Text("Dùng Play → Chơi trực tiếp cho IPA HTML5, hoặc Play → game → Cấu hình khởi chạy để mở game cài riêng. LiveContainer cần bản ký Apple Development có get-task-allow.")
                 }
                 if external {
                     Button("Ngừng dùng chứng chỉ ngoài",role:.destructive){deactivate=true}
