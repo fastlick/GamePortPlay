@@ -44,3 +44,27 @@ struct GPProfile {
         return list.map{labels[$0["PayloadType"] as? String ?? ""] ?? "Thành phần khác"}.joined(separator:" • ")
     }
 }
+
+extension GPProfile {
+    func covers(_ bundleID:String)->Bool {
+        guard let dot=bundle.firstIndex(of:"."),!bundleID.isEmpty else {return false}
+        let pattern=String(bundle[bundle.index(after:dot)...])
+        if pattern=="*" {return true}
+        if pattern.hasSuffix(".*") {
+            let prefix=String(pattern.dropLast())
+            return bundleID.hasPrefix(prefix) && bundleID.count>prefix.count
+        }
+        return pattern==bundleID
+    }
+    func issues(bundleID:String,udid:String,now:Date=Date())->[String] {
+        var notes=[String]()
+        if expires<=now {notes.append("Hồ sơ đã hết hạn.")}
+        if enterprise || !development || devices.isEmpty {notes.append("Cần hồ sơ Apple Development có get-task-allow và danh sách thiết bị.")}
+        if !covers(bundleID){notes.append("Hồ sơ không bao phủ Bundle ID này. Chọn đúng App ID khi ký.")}
+        if !devices.isEmpty {
+            if udid.isEmpty {notes.append("Chưa đối chiếu UDID.")}
+            else if !includes(udid){notes.append("UDID không có trong hồ sơ.")}
+        }
+        return notes
+    }
+}

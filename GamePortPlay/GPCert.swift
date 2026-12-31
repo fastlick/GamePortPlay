@@ -59,6 +59,10 @@ struct GPCertView:View {
     @State private var external=GPHasIdentity()
     @State private var deleting:GPRecord?
     @State private var deactivate=false
+    @EnvironmentObject var model:SharedModel
+    @State private var testedID:String?
+    @State private var testResult=""
+    @State private var target:LCAppModel?
     private var host:String {LCSharedUtils.teamIdentifier() ?? ""}
     var body:some View {
         Form {
@@ -73,7 +77,18 @@ struct GPCertView:View {
                 if external {
                     Button("Ngừng dùng chứng chỉ ngoài",role:.destructive){deactivate=true}
                 }
+                Button("Kiểm tra JIT-less"){runTest()}
+                    .disabled(!GPDevelopmentHost() || LCSharedUtils.certificatePassword()==nil)
+                if !testResult.isEmpty {Text(testResult)}
                 NavigationLink("Chẩn đoán chi tiết"){LCJITLessDiagnoseView()}
+            }
+            if let id=testedID,id==active {
+                Section("Ký lại game bằng chứng chỉ đã kiểm tra"){
+                    ForEach(model.apps.filter{!$0.appInfo.isHidden && !$0.appInfo.isLocked && !$0.uiIsJITNeeded && !$0.uiDontSign},id:\.self){app in
+                        Button(app.appInfo.displayName() ?? "IPA"){target=app}.disabled(app.isAppRunning)
+                    }
+                    Text("Đóng game trước khi ký lại. Nếu kho trống, nhập IPA gốc ở tab IPA.").font(.footnote)
+                }
             }
             Section("Nhập từ Tệp"){
                 Button(label.isEmpty ? "1. Chọn .p12 hoặc .pfx":label){choose(.key)}
@@ -96,7 +111,9 @@ struct GPCertView:View {
                         if active==r.id {Text("Đang dùng").foregroundStyle(.green)}
                         Text("Team "+r.team+" • Hạn "+r.expiry.formatted(date:.numeric,time:.omitted))
                         if let p=r.info {details(p)}
-                        if r.team != host {Text("Khác Team ID bản cài. Chỉ lưu để đối chiếu.").foregroundStyle(.orange)}
+                        NavigationLink(r.team==host ? "Kiểm tra hồ sơ bản cài":"Hướng dẫn chuyển Team ID"){
+                            GPTeamChange(record:r,host:host,udid:udid)
+                        }
                         HStack {
                             Button("Dùng để ký IPA"){activate(r)}.disabled(active==r.id || host != r.team)
                             Spacer()
@@ -132,6 +149,9 @@ struct GPCertView:View {
                 default:throw GPError.invalid("Sai loại tệp. .mobileconfig không phải .mobileprovision.")
                 }
             } catch {message=error.localizedDescription}
+        }
+        .confirmationDialog("Ký lại "+(target?.appInfo.displayName() ?? "game")+" và tweak đi kèm?",isPresented:Binding(get:{target != nil},set:{if !$0 {target=nil}}),titleVisibility:.visible){
+            if let app=target {Button("Ký lại"){resign(app)}}
         }
         .confirmationDialog("Xóa bộ chứng chỉ và hồ sơ này?",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting=nil}}),titleVisibility:.visible){
             if let r=deleting {Button("Xóa",role:.destructive){do {if active==r.id {try clear()};try r.remove();reload();message="Đã xóa."} catch {message=error.localizedDescription}}}
@@ -186,6 +206,34 @@ struct GPCertView:View {
             }catch {message=error.localizedDescription}
         }
     }
+    func runTest(){
+        let id=GPActiveID()
+        busy=true
+        testedID=nil
+        testResult="Đang kiểm tra chữ ký thư viện thử…"
+        DispatchQueue.global(qos:.userInitiated).async {
+            LCUtils.validateJITLessSetup { ok,error in
+                DispatchQueue.main.async {
+                    busy=false
+                    guard id==GPActiveID() else {testResult="Chứng chỉ đã đổi. Hãy kiểm tra lại.";return}
+                    if ok {testedID=id;testResult="Kiểm tra JIT-less đạt. Khả năng chạy còn phụ thuộc từng game."}
+                    else {testResult=error?.localizedDescription ?? "Không đạt. Mở Chẩn đoán chi tiết."}
+                }
+            }
+        }
+    }
+    func resign(_ app:LCAppModel){
+        guard let id=testedID,id==GPActiveID(),GPDevelopmentHost(),!app.isAppRunning,
+              !app.appInfo.isHidden,!app.appInfo.isLocked,!app.uiDontSign,!app.uiIsJITNeeded,
+              model.apps.contains(where:{$0===app}) else {testResult="Kiểm tra lại game và chứng chỉ trước khi ký.";return}
+        busy=true
+        testResult="Đang ký lại…"
+        Task {
+            defer {busy=false}
+            do {try await app.forceResign();testResult="Đã yêu cầu ký lại "+(app.appInfo.displayName() ?? "IPA")+". Mở game để kiểm tra."}
+            catch {testResult=error.localizedDescription}
+        }
+    }
     func clear()throws {
         guard GPRemoveIdentity() else {throw GPError.invalid("Không xóa được chứng chỉ đang dùng.")}
         update()
@@ -195,9 +243,50 @@ struct GPCertView:View {
         do {records=try GPRecord.load()} catch {message=error.localizedDescription}
     }
     func update(){
+        testedID=nil;testResult=""
         reload()
         LCUtils.appGroupUserDefault.set(Date(),forKey:"LCCertificateUpdateDate")
         UserDefaults.standard.set(LCSharedUtils.appGroupID(),forKey:"LCAppGroupID")
         NotificationCenter.default.post(name:Notification.Name("GPIdentityChanged"),object:nil)
+    }
+}
+
+struct GPTeamChange:View {
+    let record:GPRecord
+    let host:String
+    let udid:String
+    private let bundleID=Bundle.main.bundleIdentifier ?? ""
+    private var installed:GPProfile? {
+        guard let u=Bundle.main.url(forResource:"embedded",withExtension:"mobileprovision"),
+              let data=try? Data(contentsOf:u) else {return nil}
+        return try? GPProfile(data)
+    }
+    var body:some View {
+        List {
+            Section("Đối chiếu trước khi ký"){
+                LabeledContent("Team bản cài",value:host.isEmpty ? "Không rõ":host)
+                LabeledContent("Team chứng chỉ",value:record.team)
+                Text(bundleID).textSelection(.enabled)
+                if record.expiry<=Date(){Text("Chứng chỉ hết hạn.").foregroundStyle(.red)}
+                if let p=record.info {
+                    Text(p.name+" • "+p.kind)
+                    let warnings=p.issues(bundleID:bundleID,udid:udid)
+                    if warnings.isEmpty {Text("Hồ sơ khớp Bundle ID và UDID đã nhập.").foregroundStyle(.green)}
+                    ForEach(warnings,id:\.self){warning in Text(warning).foregroundStyle(.orange)}
+                } else {Text("Nhập lại cả P12 và mobileprovision để đối chiếu hồ sơ.")}
+                if let p=installed,let leaf=GPLeaf(record.key,record.password){
+                    Text(p.leaves.contains(leaf) ? "Hồ sơ bản cài có liệt kê chứng chỉ này.":"Hồ sơ bản cài không liệt kê chứng chỉ này.")
+                } else {Text("Không đọc được hồ sơ nhúng của bản cài.")}
+                Text("Đối chiếu thông tin hồ sơ không xác nhận chữ ký thực tế hay tình trạng thu hồi.").font(.caption)
+            }
+            if host != record.team || !GPDevelopmentHost(){
+                Section("Chuyển sang Team "+record.team){
+                    Text("1. Sao lưu save và Data ra ngoài ứng dụng. Giữ bản gốc P12 và hồ sơ. Đổi Team có thể làm mất quyền truy cập Keychain và dữ liệu cũ.")
+                    Text("2. Ký toàn bộ IPA GamePort Play trên máy của bạn bằng Apple Development của Team đích. Dùng hồ sơ cho đúng thiết bị, App ID và từng extension. Giữ get-task-allow do hồ sơ cho phép.")
+                    Text("3. Cài bản mới. Kiểm tra Team ID, nhập lại cặp tệp và chọn Dùng để ký IPA.")
+                    Text("4. Chạy Kiểm tra JIT-less. Khi đạt, ký lại từng game còn trong kho hoặc nhập lại IPA gốc.")
+                }
+            }
+        }.navigationTitle("Chuyển Team ID").navigationBarTitleDisplayMode(.inline)
     }
 }

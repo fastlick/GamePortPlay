@@ -14,13 +14,13 @@ project=root/'LiveContainer.xcodeproj/project.pbxproj'
 project.write_text(project.read_text().replace('INFOPLIST_KEY_CFBundleDisplayName = LiveContainer;', 'INFOPLIST_KEY_CFBundleDisplayName = "GamePort Play";'))
 plist=root/'LiveContainer/Info.plist' 
 info=plistlib.loads(plist.read_bytes())
-info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.4.0',CFBundleVersion='240',
+info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.5.0',CFBundleVersion='250',
             GPHostVersion=info['CFBundleShortVersionString'],UIFileSharingEnabled=True,LSSupportsOpeningDocumentsInPlace=True)
 plist.write_bytes(plistlib.dumps(info))
 for path in root.glob('*/Info.plist'):
     if path.parent.name in ['LiveProcess','ShareExtension','LaunchAppExtension']:
         obj=plistlib.loads(path.read_bytes())
-        obj.update(CFBundleShortVersionString='2.4.0',CFBundleVersion='240')
+        obj.update(CFBundleShortVersionString='2.5.0',CFBundleVersion='250')
         path.write_bytes(plistlib.dumps(obj))
 dest=ui/'GamePort'
 dest.mkdir()
@@ -56,7 +56,7 @@ assert 'forceJIT:false' in (ui/'Views/AppList/LCAppListOperations.swift').read_t
 assert 'host.appRequest = .gpPlay(' in (dest/'Play.swift').read_text()
 assert 'lib.queueFiles([url]' in (dest/'Files.swift').read_text()
 assert 'LCAppListView()' in (ui/'Views/LCTabView.swift').read_text()
-print('Integrated GamePort Play 2.4.0 and LiveContainer',info['GPHostVersion'])
+print('Integrated GamePort Play 2.5.0 and LiveContainer',info['GPHostVersion'])
 
 # Keep fallback extension lookup and application metadata scoped to this host.
 for component in ['LiveContainerSwiftUI/Utilities/LCUtils.m','LiveContainer/LivePlugInSupport/NSExtension+GuestHooks.m']:
