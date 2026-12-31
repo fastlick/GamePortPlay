@@ -31,7 +31,7 @@ struct GPTransferIndex:Codable {
     func prepare(_ base:URL)throws->Int {
         var list=self
         for root in roots {
-            let dir=try Self.location(base,root)
+            let dir=try Self.location(base,root).resolvingSymlinksInPath()
             guard Self.fm.fileExists(atPath:dir.path) else {throw GPError.invalid("Thiếu "+root)}
             var error:Error?
             guard let files=Self.fm.enumerator(at:dir,includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey],options:[],errorHandler:{_,e in error=e;return false}) else {throw GPError.invalid("Không đọc được "+root)}
@@ -39,7 +39,9 @@ struct GPTransferIndex:Codable {
                 let v=try u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
                 if v.isSymbolicLink==true {throw GPError.invalid("Liên kết không được hỗ trợ • "+u.lastPathComponent)}
                 if v.isDirectory==true {continue}
-                let rel=root+"/"+u.pathComponents.dropFirst(dir.pathComponents.count).joined(separator:"/")
+                let parts=u.resolvingSymlinksInPath().pathComponents
+                guard parts.starts(with:dir.pathComponents) else {throw GPError.invalid("Tệp nằm ngoài thư mục nguồn.")}
+                let rel=root+"/"+parts.dropFirst(dir.pathComponents.count).joined(separator:"/")
                 let mode=(try Self.fm.attributesOfItem(atPath:u.path)[.posixPermissions] as? NSNumber)?.intValue ?? 0
                 list.entries.append(File(path:rel,hash:try Self.digest(u),executable:mode & 0o111 != 0))
             }

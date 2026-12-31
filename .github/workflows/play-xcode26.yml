@@ -1,4 +1,4 @@
-name: GamePort Play 2.7.0 Xcode 26 fallback
+name: GamePort Play 2.7.0 Xcode 26 migration checks
 on:
   workflow_dispatch:
   push:
