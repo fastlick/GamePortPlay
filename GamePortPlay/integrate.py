@@ -14,18 +14,18 @@ project=root/'LiveContainer.xcodeproj/project.pbxproj'
 project.write_text(project.read_text().replace('INFOPLIST_KEY_CFBundleDisplayName = LiveContainer;', 'INFOPLIST_KEY_CFBundleDisplayName = "GamePort Play";'))
 plist=root/'LiveContainer/Info.plist' 
 info=plistlib.loads(plist.read_bytes())
-info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.7.1',CFBundleVersion='271',
+info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.8.0',CFBundleVersion='280',
             GPHostVersion=info['CFBundleShortVersionString'],UIFileSharingEnabled=True,LSSupportsOpeningDocumentsInPlace=True)
 info['NSFaceIDUsageDescription']='Xác nhận chủ thiết bị trước khi dùng khóa ký GamePort Play.'
 plist.write_bytes(plistlib.dumps(info))
 for path in root.glob('*/Info.plist'):
     if path.parent.name in ['LiveProcess','ShareExtension','LaunchAppExtension']:
         obj=plistlib.loads(path.read_bytes())
-        obj.update(CFBundleShortVersionString='2.7.1',CFBundleVersion='271')
+        obj.update(CFBundleShortVersionString='2.8.0',CFBundleVersion='280')
         path.write_bytes(plistlib.dumps(obj))
 dest=ui/'GamePort'
 dest.mkdir()
-for name in ['Core.swift','Store.swift','Play.swift','Files.swift','Unpack.swift','Provider.swift','GPCert.swift','GPProfile.swift','GPExport.swift','GPInstall.swift','GPMove.swift']:
+for name in ['Core.swift','Store.swift','Play.swift','Files.swift','Unpack.swift','Provider.swift','GPCert.swift','GPProfile.swift','GPExport.swift','GPInstall.swift','GPMove.swift','GPStandalone.swift']:
     shutil.copy2(here/name,dest/name)
 tabs=ui/'Models/LCTab.swift'
 patch(tabs,'?? "apps" {','?? "gp" {')
@@ -57,7 +57,7 @@ assert 'forceJIT:false' in (ui/'Views/AppList/LCAppListOperations.swift').read_t
 assert 'host.appRequest = .gpPlay(' in (dest/'Play.swift').read_text()
 assert 'lib.queueFiles([url]' in (dest/'Files.swift').read_text()
 assert 'LCAppListView()' in (ui/'Views/LCTabView.swift').read_text()
-print('Integrated GamePort Play 2.7.1 and LiveContainer',info['GPHostVersion'])
+print('Integrated GamePort Play 2.8.0 and LiveContainer',info['GPHostVersion'])
 
 # Keep fallback extension lookup and application metadata scoped to this host.
 for component in ['LiveContainerSwiftUI/Utilities/LCUtils.m','LiveContainer/LivePlugInSupport/NSExtension+GuestHooks.m']:
@@ -155,7 +155,7 @@ int GPStoreIdentity(NSData *key, NSString *password) {
 }
 """)
 tabsView=ui/'Views/LCTabView.swift'
-patch(tabsView,'errorInfo = "lc.settings.notDevCert".loc','errorInfo = "GamePort Play thiếu quyền get-task-allow. Hãy ký lại ứng dụng bằng Apple Development và hồ sơ development cho iPhone này. Sau đó vào Cài đặt → Chứng chỉ ngoài để nhập .p12 hoặc .pfx cùng Team ID."')
+patch(tabsView, "            checkGetTaskAllow()", "            // Play and Certificate Manager show the host entitlement status inline.")
 tabsView.write_text(tabsView.read_text()+'''
 func GPDevelopmentHost() -> Bool {
     let task = SecTaskCreateFromSelf(nil)

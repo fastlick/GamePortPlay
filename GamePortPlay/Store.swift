@@ -7,7 +7,7 @@ struct Profile: Codable {
     var route="", notes=""
     var last: Date?
     var folder:Data?
-    var guestID:String?, dataDir:String?
+    var guestID:String?, dataDir:String?, launchScheme:String?, detectedSchemes:[String]?
     var dataLocation:String?, setup:String?, dataContainer:String?
 }
 struct Entry:Identifiable {
@@ -238,11 +238,28 @@ extension Library {
                 if role=="IPA" {
                     guard file.pathExtension.lowercased()=="ipa" else {throw GPError.invalid("Sai loại IPA")}
                     queue.rows[i].role=nil
+                    if !GPDevelopmentHost() || profiles[id]?.launchScheme != nil || profiles[id]?.shortcut==true {
+                        queue.rows[i].status="Đã lưu IPA • Đang đọc liên kết"
+                        profiles[id,default:Profile()].setup="IPA đã lưu. Cài game riêng rồi mở Cấu hình khởi chạy."
+                        Task {
+                            let options=(try? await Task.detached{try GPStandalone.scan(file)}.value) ?? []
+                            profiles[id,default:Profile()].detectedSchemes=options
+                            if let j=queue.rows.firstIndex(where:{$0.id==job.id}) {
+                                queue.rows[j].status=options.isEmpty ? "Đã lưu IPA • Dùng Phím tắt":"Đã lưu IPA • Chọn liên kết trong Cấu hình khởi chạy"
+                            }
+                        }
+                        continue
+                    }
                     importing=id
                     profiles[id,default:Profile()].setup="Đang nhập IPA…"
                     host.appRequest = .gpInstall(file,id)
                     host.selectedTab="apps"
                     return
+                }
+                if !GPDevelopmentHost() || profiles[id]?.launchScheme != nil || profiles[id]?.shortcut==true {
+                    queue.rows[i].role=nil
+                    queue.rows[i].status="Đã lưu Data • Chép vào game cài riêng theo hướng dẫn của game"
+                    continue
                 }
                 guard let p=profiles[id], !p.shortcut,let bid=p.guestID,
                       let app=host.apps.first(where:{ Launch.matches(path:p.route,identifier:bid,installedPath:$0.appInfo.relativeBundlePath,installedID:$0.appInfo.bundleIdentifier(),hidden:$0.appInfo.isHidden,locked:$0.appInfo.isLocked,needsJIT:$0.uiIsJITNeeded) }) else {

@@ -65,7 +65,7 @@ enum GPExport {
             } else {try fm.removeItem(at:plugins)}
         }
         if let failure=GPSealCopy(app,record.key,record.password,rights) {throw GPError.invalid(failure)}
-        let output=fm.temporaryDirectory.appendingPathComponent("GamePort-Play-2.7.1-"+UUID().uuidString+".ipa")
+        let output=fm.temporaryDirectory.appendingPathComponent("GamePort-Play-2.8.0-"+UUID().uuidString+".ipa")
         guard GPPackCopy(work,output) else {
             try? fm.removeItem(at:output)
             throw GPError.invalid("Không thể đóng gói IPA.")

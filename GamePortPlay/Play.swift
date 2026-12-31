@@ -74,6 +74,7 @@ struct Home:View {
                     if lib.syncing {ProgressView()} else {Button {Task{await lib.sync()}} label:{Image(systemName:"arrow.clockwise").padding(8)}.accessibilityLabel("Đồng bộ")}
                 }
                 Picker("Kho game",selection:$lib.selected){Text("Khám phá").tag(0);Text("Thư viện").tag(1)}.pickerStyle(.segmented)
+                if !GPDevelopmentHost(){Label("Thiếu get-task-allow • Chỉ mở game cài riêng",systemImage:"arrow.up.forward.app").font(.footnote).foregroundStyle(.orange)}
                 HStack {
                     Button {host.selectedTab="apps"} label:{Label("IPA · \(host.apps.filter{!$0.appInfo.isLocked}.count)",systemImage:"square.stack.3d.up.fill")}
                     Spacer()
@@ -142,7 +143,15 @@ struct Detail:View {
     var profile:Binding<Profile> {Binding(get:{lib.profiles[game.id] ?? Profile()},set:{lib.profiles[game.id]=$0})}
     var p:Profile {profile.wrappedValue}
     func play(){
+        if let scheme=p.launchScheme,let u=GPLink.url(scheme){
+            open(u){ok in
+                if ok {lib.profiles[game.id,default:Profile()].last=Date()}
+                else {lib.message="Không mở được game. Kiểm tra bản cài hoặc dùng Phím tắt."}
+            }
+            return
+        }
         if !p.shortcut {
+            guard GPDevelopmentHost() else {config=true;return}
             guard let guest=host.apps.first(where:{$0.appInfo.relativeBundlePath==p.route && !$0.appInfo.isLocked && !$0.appInfo.isHidden}),
                   let id=guest.appInfo.bundleIdentifier(),id==p.guestID else {config=true;return}
             guard !guest.uiIsJITNeeded else {lib.message="IPA này hiện yêu cầu JIT. Hãy chọn game hỗ trợ JIT-less.";return}
@@ -164,10 +173,15 @@ struct Detail:View {
                 Color.clear.frame(height:190).overlay{Cover(game:game)}.clipped().listRowInsets(EdgeInsets())
                 Text(game.title).font(.title2.bold())
                 Text([game.genre,game.size].compactMap{$0}.joined(separator:"  •  ")).foregroundStyle(.secondary).font(.footnote)
-                Button(action:play){Label(p.route.isEmpty ? "Thiết lập chơi" : "Chơi",systemImage:"play.fill").bold().frame(maxWidth:.infinity).padding(12).background(mint,in:RoundedRectangle(cornerRadius:12)).foregroundStyle(.black)}.buttonStyle(.plain)
+                Button(action:play){Label(p.launchScheme != nil ? "Mở game đã cài" : (p.route.isEmpty || (!GPDevelopmentHost() && !p.shortcut) ? "Thiết lập chơi" : "Chơi"),systemImage:"play.fill").bold().frame(maxWidth:.infinity).padding(12).background(mint,in:RoundedRectangle(cornerRadius:12)).foregroundStyle(.black)}.buttonStyle(.plain)
                 Button("Cấu hình khởi chạy"){config=true}
                 if let s=game.summary {Text(s).font(.subheadline)}
                 if game.id.hasPrefix("local-") {Button("Gỡ mục khỏi thư viện",role:.destructive){remove=true}}
+            }
+            if !GPDevelopmentHost(){
+                Section("Game cài riêng"){
+                    Text("Bản cài thiếu get-task-allow. Cài game native hỗ trợ chạy không JIT riêng trên iPhone, rồi chọn Cấu hình khởi chạy. IPA tải về chỉ được lưu. Data cần nhập riêng.")
+                }
             }
             QuickSetup(game:game)
             Section(game.id.hasPrefix("local-") ? "Nguồn tải riêng":"Bản tải trên GamePort"){
@@ -202,22 +216,48 @@ struct Route:View {
     @Binding var profile:Profile
     @Environment(\.dismiss) var dismiss
     @State var draft=""
-    @State var shortcut=false
+    @State var mode=0
+    @State var picking=false
+    @State var reading=false
+    @State var note=""
+    @State var schemes=[String]()
     @EnvironmentObject var host:SharedModel
     var body:some View {
         NavigationStack{
             Form{
-                Picker("Mở bằng",selection:$shortcut){Text("LiveContainer").tag(false);Text("Phím tắt").tag(true)}.pickerStyle(.segmented).onChange(of:shortcut){_,_ in if shortcut != profile.shortcut {draft=""} else {draft=profile.route}}
-                if shortcut {
+                Picker("Mở bằng",selection:$mode){
+                    Text("Game đã cài").tag(0)
+                    Text("Phím tắt").tag(1)
+                    if GPDevelopmentHost(){Text("IPA").tag(2)}
+                }.pickerStyle(.segmented).onChange(of:mode){_,v in
+                    draft=v==0 ? (profile.launchScheme ?? "") : (profile.shortcut ? profile.route:"")
+                }
+                if mode==0 {
+                    Section("Liên kết mở game"){
+                        Button("Tìm liên kết trong IPA"){picking=true}.disabled(reading)
+                        if reading {ProgressView()}
+                        if !note.isEmpty {Text(note)}
+                        ForEach(schemes,id:\.self){scheme in
+                            Button(scheme+"://"){draft=scheme}
+                        }
+                        TextField("Tên scheme, ví dụ mygame",text:$draft).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Text("Game phải được cài riêng. Một IPA có thể khai báo nhiều liên kết, kể cả đăng nhập. Chỉ chọn liên kết mở game bạn tin cậy. Nếu không có, dùng Phím tắt.").font(.footnote)
+                        Button("Lưu liên kết"){
+                            guard let scheme=GPLink.url(draft)?.scheme else {return}
+                            profile.launchScheme=scheme;profile.route="";profile.shortcut=false;profile.guestID=nil;profile.favorite=true;dismiss()
+                        }.disabled(GPLink.url(draft)==nil)
+                    }
+                } else if mode==1 {
+                    Text("Trong ứng dụng Phím tắt, tạo phím tắt với tác vụ Mở ứng dụng, chọn game đã cài rồi nhập tên phím tắt bên dưới.")
                     TextField("Tên phím tắt",text:$draft)
-                    Button("Lưu"){profile.shortcut=true;profile.guestID=nil;profile.route=draft;dismiss()}.disabled(Launch.shortcut(draft)==nil)
-                } else {
+                    Button("Lưu"){profile.launchScheme=nil;profile.shortcut=true;profile.guestID=nil;profile.route=draft;profile.favorite=true;dismiss()}.disabled(Launch.shortcut(draft)==nil)
+                } else if GPDevelopmentHost(){
                     Section("IPA trong GamePort Play") {
                         Button("Mở kho IPA để nhập game"){dismiss();host.selectedTab="apps"}
                         ForEach(host.apps.filter{!$0.appInfo.isLocked && !$0.appInfo.isHidden},id:\.self){ app in
                             if let path=app.appInfo.relativeBundlePath,let id=app.appInfo.bundleIdentifier() {
                                 Button {
-                                    if profile.route != path {profile.dataContainer=nil;profile.dataLocation=nil};profile.shortcut=false;profile.guestID=id;profile.route=path;dismiss()
+                                    if profile.route != path {profile.dataContainer=nil;profile.dataLocation=nil};profile.launchScheme=nil;profile.shortcut=false;profile.guestID=id;profile.route=path;dismiss()
                                 } label:{
                                     VStack(alignment:.leading){
                                         Text(app.appInfo.displayName() ?? path).bold()
@@ -229,9 +269,23 @@ struct Route:View {
                     }
                     Text("Dùng dấu + trong kho IPA để nhập game. Thiết lập ký JIT-less trong Settings của LiveContainer tích hợp. Game bị khóa, bị ẩn hoặc cần JIT không thể gán tại đây.").font(.footnote)
                 }
-                Button("Bỏ liên kết",role:.destructive){profile.route="";profile.guestID=nil;dismiss()}
+                Button("Bỏ liên kết",role:.destructive){profile.route="";profile.guestID=nil;profile.launchScheme=nil;profile.shortcut=false;dismiss()}
             }.navigationTitle("Cách mở game").toolbar{Button("Đóng"){dismiss()}}
-        }.onAppear{draft=profile.route;shortcut=profile.shortcut}
+        }.onAppear{
+            schemes=profile.detectedSchemes ?? []
+            mode=profile.shortcut ? 1 : (profile.launchScheme != nil || !GPDevelopmentHost() ? 0:2)
+            draft=profile.launchScheme ?? (profile.shortcut ? profile.route:"")
+        }.fileImporter(isPresented:$picking,allowedContentTypes:[.item]){result in
+            guard case .success(let u)=result else {return}
+            reading=true;note="";schemes=[];draft=""
+            Task {
+                defer {reading=false}
+                do {
+                    schemes=try await Task.detached{try GPStandalone.scan(u)}.value
+                    note=schemes.isEmpty ? "Không tìm thấy liên kết phù hợp. Chọn Phím tắt.":"Chạm một liên kết rồi lưu."
+                } catch {note=error.localizedDescription}
+            }
+        }
     }
 }
 struct Notes:View{
@@ -270,7 +324,7 @@ struct GPSettings:View{
     @AppStorage("gp.sync") var sync=true
     var body:some View{
         Form{
-            Section("GamePort Play 2.7.1 • ARM64"){
+            Section("GamePort Play 2.8.0 • ARM64"){
                 NavigationLink("Chuyển game và Data"){GPMoveView()}
                 Toggle("Đồng bộ khi mở",isOn:$sync)
                 Button("Đồng bộ ngay"){Task{await lib.sync()}}.disabled(lib.syncing)
@@ -342,7 +396,7 @@ struct QuickSetup:View {
             Button("Tải link trực tiếp và thiết lập",systemImage:"arrow.down.circle.fill"){confirm=true}
                 .disabled(sources.isEmpty || transfers.rows.contains{$0.game==game.id && $0.active} || lib.importing != nil)
             Button("Chọn IPA và Data từ Tệp",systemImage:"folder.badge.plus"){selecting=true}
-            Text("Chỉ chọn IPA tin cậy. GamePort sẽ tự nhập và ghép game. Nếu cần xác minh, mở trang bên dưới rồi chọn tệp đã tải. ZIP và RAR tự giải nén. Chọn từng nguồn chia sẻ ở trên, giữ cửa sổ mở đến khi tải xong.").font(.caption).foregroundStyle(.secondary)
+            if GPDevelopmentHost(){Text("Chỉ chọn IPA tin cậy. GamePort sẽ tự nhập và ghép game. Nếu cần xác minh, mở trang bên dưới rồi chọn tệp đã tải. ZIP và RAR tự giải nén. Chọn từng nguồn chia sẻ ở trên, giữ cửa sổ mở đến khi tải xong.").font(.caption).foregroundStyle(.secondary)}
             ForEach(Array(transfers.rows.filter{$0.game==game.id}.prefix(3))){job in
                 VStack(alignment:.leading){
                     Text(job.name).font(.caption.bold()).lineLimit(1)

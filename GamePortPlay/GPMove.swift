@@ -95,7 +95,7 @@ struct GPTransferIndex:Codable {
             throw error
         }
         list.profiles=list.profiles.filter{Catalog.validID($0.key)}.mapValues{p in
-            var item=p;item.folder=nil
+            var item=p;item.folder=nil;item.launchScheme=nil;item.detectedSchemes=nil
             if p.shortcut || !list.roots.contains("Applications/"+p.route){item.route="";item.guestID=nil;item.shortcut=false}
             return item
         }

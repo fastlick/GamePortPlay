@@ -129,3 +129,22 @@ enum PackagePlan {
         return u
     }
 }
+
+enum GPLink {
+    static func url(_ value:String)->URL? {
+        let scheme=value.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
+        guard scheme.range(of:"^[a-z][a-z0-9+.-]{1,95}$",options:.regularExpression) != nil,
+              !scheme.hasPrefix("itms"),!scheme.hasPrefix("livecontainer"),!scheme.hasPrefix("x-apple"),
+              !["file","mailto","tel","sms","javascript","data","blob","http","https","shortcuts","workflow","prefs","app-prefs","facetime","facetime-audio","ssh","ftp","settings","maps"].contains(scheme)
+        else {return nil}
+        return URL(string:scheme+"://")
+    }
+    static func schemes(_ data:Data)throws->[String] {
+        guard data.count<=2097152,
+              let plist=try PropertyListSerialization.propertyList(from:data,format:nil) as? [String:Any],
+              plist["CFBundleIdentifier"] is String else {throw GPError.invalid("Thiếu thông tin ứng dụng.")}
+        let types=plist["CFBundleURLTypes"] as? [[String:Any]] ?? []
+        let names=types.flatMap{$0["CFBundleURLSchemes"] as? [String] ?? []}
+        return Array(Set(names.compactMap{url($0)?.scheme})).sorted()
+    }
+}

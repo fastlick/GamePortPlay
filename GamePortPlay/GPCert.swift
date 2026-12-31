@@ -71,11 +71,15 @@ struct GPCertView:View {
         Form {
             Section("Chẩn đoán JIT-less"){
                 LabeledContent("Team ID bản cài",value:host.isEmpty ? "Chưa xác định":host)
+                if let url=Bundle.main.url(forResource:"embedded",withExtension:"mobileprovision"),let raw=try? Data(contentsOf:url),let embedded=try? GPProfile(raw){
+                    LabeledContent("Hồ sơ bản cài",value:embedded.kind)
+                    LabeledContent("Hết hạn",value:embedded.expires.formatted(date:.numeric,time:.omitted))
+                }
                 if GPDevelopmentHost(){
                     Label("Có get-task-allow",systemImage:"checkmark.circle").foregroundStyle(.green)
                 } else {
                     Label("Thiếu get-task-allow",systemImage:"exclamationmark.triangle").foregroundStyle(.orange)
-                    Text("Ký lại GamePort Play với Apple Development và hồ sơ development cho máy này. Nhập tệp ở đây không đổi chữ ký bản cài.")
+                    Text("Dùng Play → game → Cấu hình khởi chạy để mở game cài riêng. LiveContainer cần bản ký Apple Development có get-task-allow.")
                 }
                 if external {
                     Button("Ngừng dùng chứng chỉ ngoài",role:.destructive){deactivate=true}
