@@ -1,6 +1,10 @@
 import Foundation
 @main struct VerifyProfile {
  static func main() throws {
+    precondition(GPProfile.pickerType("A.P12")=="key" && GPProfile.pickerType("B.pfx")=="key")
+    precondition(GPProfile.pickerType("Hồ sơ.MOBILEPROVISION")=="profile" && GPProfile.pickerType("test.mobileprovision.txt")=="profile")
+    precondition(GPProfile.pickerType("A.mobileconfig")==nil && GPProfile.pickerType("B.mobileprovision.zip")==nil)
+    print("PASS certificate picker file classification")
     let cert=Data([0,1,2])
     let plist:[String:Any]=["TeamIdentifier":["TEAM"],"ExpirationDate":Date.distantFuture,"Entitlements":["application-identifier":"TEAM.*","get-task-allow":true] as [String:Any],"ProvisionedDevices":["ABC-123"],"DeveloperCertificates":[cert]]
     func make(_ extra:[String:Any])throws->GPProfile {

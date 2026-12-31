@@ -1,4 +1,4 @@
-# GamePort Play 2.7.0 • iPhone ARM64, iOS 18+
+# GamePort Play 2.7.1 • iPhone ARM64, iOS 18+
 
 Modified by GamePort, 2026-12-31. This is an unofficial, modified build of LiveContainer 3.8.18, distributed under GNU AGPL v3, without warranty. Original copyright notices and license are retained. Source and build scripts accompany the IPA. The separate app identifier com.fastlick.gameport.play.host keeps v2.0 data separate. Do not install over an existing LiveContainer installation. Both register the same URL scheme.
 
@@ -17,13 +17,13 @@ Vào IPA, nhấn + để nhập từng tệp. Để thử lại với IPA hoặc
 
 From https://github.com/fastlick/GamePortPlay/tree/main/GamePortPlay, use a clean checkout of https://github.com/LiveContainer/LiveContainer at 527ea7ec64b4a2ac9de4016cc7d20969a32e81f1 with submodules in a sibling Host directory. Run bash build.sh ../Host on a macOS runner with Xcode. The source archive includes a pristine Host snapshot, the pinned litehook dependency, Package.resolved, integration script and GamePort source. From an extracted archive run cd Source/GamePortPlay and then bash build.sh ../Host. Use a fresh extraction each time. The script checks the bundled source manifest before applying changes. The overlay modifies app identity, icon, default navigation, internal guest request routing and download callbacks. LiveContainer remains responsible for signing and guest launch. No signing identity, guest game or separate SideStore distribution is packaged. Use trusted IPA files only. See https://livecontainer.github.io/ for upstream documentation.
 
-### Data trong 2.7.0
+### Data trong 2.7.1
 
 ZIP, RAR và RAR5 đơn phần được giải nén bằng libarchive hệ thống. Giữ gói gốc. Cần dung lượng cho cả hai bản và 512 MiB dự phòng. Tối đa 128 mục cấp đầu, 50.000 mục tổng cộng và 96 GiB sau giải nén. Không tự xử lý gói có mật khẩu, nhiều phần, lồng nhau hoặc nhiều IPA. Chỉ nhập gói tin cậy có quyền sử dụng.
 
 Mỗi game có thể lưu thư mục đích riêng trong Documents ở Cài nhanh → Thư mục Data. Nếu chưa nhận diện được đường dẫn, kiểm tra hướng dẫn của bản port trước khi lưu. Giữ nguyên cây thư mục, tự gắn vào Documents khi gói có tiền tố Documents chung và chưa cấu hình đường dẫn khác, không hợp nhất thư mục trùng tên. Đường dẫn được lưu không chứng minh game tương thích. Các bản port cần Library hoặc cấu trúc riêng có thể cần thao tác thủ công.
 
-### Certificate Manager 2.7.0
+### Certificate Manager 2.7.1
 
 Trong Cài đặt hoặc Cài nhanh, chọn Certificate Manager, chọn tệp .p12 hoặc .pfx chứa khóa riêng và nhập mật khẩu trên iPhone. Mục này kiểm tra khóa, Team ID và ngày hết hạn. Dùng Chẩn đoán JIT-less để kiểm tra thêm. Chứng chỉ ngoài được ưu tiên trên máy này. Xóa chứng chỉ ngoài để dùng lại cấu hình gốc. Không gửi mật khẩu hay tệp khóa lên GitHub.
 
@@ -46,3 +46,7 @@ Certificate Manager → chọn cặp P12 và hồ sơ Apple Development → Ký 
 Sau khi ký bản sao, chọn Cài qua HTTPS. Cần thư mục HTTPS riêng do bạn quản lý, cho phép PUT và DELETE bằng Bearer token và GET trực tiếp bằng URL ngẫu nhiên, không chuyển hướng. Cấu hình tự hết hạn, bảo vệ nhật ký và xóa ngay sau khi cài. IPA chứa hồ sơ có thể chứa UDID. Không gửi P12, mật khẩu hoặc dữ liệu game. Sau khi kiểm tra tệp tải xuống, GamePort mở yêu cầu cài qua itms-services. Đây là tính năng thử nghiệm. iOS có thể từ chối bản ký Development. Không có máy chủ thì dùng Lưu IPA vào Tệp.
 
 Trên bản nguồn 2.7, mở Play → biểu tượng thanh trượt → Chuyển game và Data → Chuẩn bị chuyển dữ liệu. Giữ nguyên thư mục. Trên bản đích mới, vào cùng mục và cấp quyền đọc thư mục gốc bản cũ qua Tệp. Chỉ chọn thư mục do bạn quản lý. Danh sách SHA-256 phát hiện thay đổi, không xác thực nguồn. Không ghi đè dữ liệu đang có. Sau khi chuyển, mở lại ứng dụng rồi nhập chứng chỉ và ký lại game. Giữ bản cũ đến khi kiểm tra đủ save. Xóa danh sách kiểm tra ở bản cũ khi hoàn tất. Không chuyển Keychain, App Group, tweak, ứng dụng ẩn hoặc khóa, thư mục ngoài. Kho GamePort có thể chứa tệp tải về riêng tư. Nếu iOS không cho chọn thư mục hoặc có liên kết tượng trưng, thao tác có thể thất bại.
+
+### 2.7.1 — Chọn chứng chỉ
+
+Nếu Tệp hiển thị mục bị mờ, mở Certificate Manager → Chọn thư mục chứa chứng chỉ. Chọn thư mục rồi bấm Mở và chọn tên tệp trong GamePort Play. Đọc trực tiếp hồ sơ để xem loại, không cần mật khẩu. Chỉ cấp quyền cho thư mục chứa tệp cần nhập.

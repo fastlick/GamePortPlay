@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Security
 import UniformTypeIdentifiers
 
@@ -43,9 +44,11 @@ struct GPRecord:Codable,Identifiable {
 }
 
 struct GPCertView:View {
-    enum Pick {case key,profile,config}
-    @State private var picking=false
-    @State private var kind=Pick.key
+    enum Pick:String,Identifiable {case key,profile,config;var id:String {rawValue}}
+    @State private var picking:Pick?
+    @State private var folderPicker=false
+    @State private var folder:URL?
+    @State private var names=[String]()
     @State private var key:Data?
     @State private var profile:Data?
     @State private var label=""
@@ -94,6 +97,18 @@ struct GPCertView:View {
                 Button(label.isEmpty ? "1. Chọn .p12 hoặc .pfx":label){choose(.key)}
                 SecureField("Mật khẩu P12",text:$password).autocorrectionDisabled().textInputAutocapitalization(.never)
                 Button("2. Chọn .mobileprovision"){choose(.profile)}
+                Button("Chọn thư mục chứa chứng chỉ",systemImage:"folder"){message="";folder=nil;names=[];folderPicker=true}
+                Text("Nếu tệp bị mờ, mở thư mục chứa tệp rồi bấm Mở ở góc trên. Chọn tên tệp ngay trong danh sách này.").font(.caption)
+                if let dir=folder {
+                    ForEach(names,id:\.self){name in
+                        Button(name){
+                            let grant=dir.startAccessingSecurityScopedResource()
+                            defer {if grant {dir.stopAccessingSecurityScopedResource()}}
+                            readFile(dir.appendingPathComponent(name),GPProfile.pickerType(name)=="key" ? .key:.profile)
+                        }
+                    }
+                    Button("Đóng danh sách tệp"){folder=nil;names=[]}
+                }
                 if let profile,let p=try? GPProfile(profile) {
                     details(p)
                     Button("Bỏ hồ sơ đã chọn"){self.profile=nil}
@@ -135,22 +150,22 @@ struct GPCertView:View {
         .navigationTitle("Certificate Manager").navigationBarTitleDisplayMode(.inline)
         .disabled(busy).navigationBarBackButtonHidden(busy)
         .onAppear{reload()}
-        .onDisappear{password="";udid=""}
-        .fileImporter(isPresented:$picking,allowedContentTypes:[.item]){result in
-            guard case .success(let url)=result else {return}
-            let grant=url.startAccessingSecurityScopedResource()
-            defer {if grant {url.stopAccessingSecurityScopedResource()}}
+        .onDisappear{if picking==nil && !folderPicker {password="";udid=""}}
+        .sheet(item:$picking){type in
+            GPDocumentPicker(extensions:type == .profile ? ["mobileprovision"] : (type == .key ? ["p12","pfx"]:["mobileconfig"])) {url in
+                picking=nil
+                if let url {readFile(url,type)}
+            }
+        }
+        .fileImporter(isPresented:$folderPicker,allowedContentTypes:[.folder]){result in
             do {
-                let suffix=url.pathExtension.lowercased()
-                let f=try FileHandle(forReadingFrom:url)
-                defer {try? f.close()}
-                guard let d=try f.read(upToCount:4194305),d.count<=4194304,!d.isEmpty else {throw GPError.invalid("Tệp trống hoặc quá 4 MiB.")}
-                switch kind {
-                case .key where ["p12","pfx"].contains(suffix):key=d;label=url.lastPathComponent
-                case .profile where suffix=="mobileprovision":_=try GPProfile(d);profile=d
-                case .config where suffix=="mobileconfig":summary=try GPProfile.overview(d)
-                default:throw GPError.invalid("Sai loại tệp. .mobileconfig không phải .mobileprovision.")
-                }
+                let dir=try result.get()
+                let grant=dir.startAccessingSecurityScopedResource()
+                defer {if grant {dir.stopAccessingSecurityScopedResource()}}
+                let files=try FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:nil,options:.skipsHiddenFiles)
+                names=files.map{$0.lastPathComponent}.filter{GPProfile.pickerType($0) != nil}.sorted()
+                folder=dir
+                message=names.isEmpty ? "Không thấy P12, PFX hoặc mobileprovision. Hãy giải nén và chọn đúng thư mục chứa tệp.":"Chạm tên tệp bên dưới để nhập."
             } catch {message=error.localizedDescription}
         }
         .confirmationDialog("Ký lại "+(target?.appInfo.displayName() ?? "game")+" và tweak đi kèm?",isPresented:Binding(get:{target != nil},set:{if !$0 {target=nil}}),titleVisibility:.visible){
@@ -173,11 +188,32 @@ struct GPCertView:View {
     }
     func choose(_ type:Pick){
         message=""
-        kind=type
-        if type == .key {key=nil;label="";password=""}
-        if type == .profile {profile=nil}
-        if type == .config {summary=""}
-        picking=true
+        picking=type
+    }
+    func readFile(_ url:URL,_ type:Pick){
+        let grant=url.startAccessingSecurityScopedResource()
+        defer {if grant {url.stopAccessingSecurityScopedResource()}}
+        do {
+            let kind=GPProfile.pickerType(url.lastPathComponent)
+            guard kind==type.rawValue || (type == .config && url.pathExtension.lowercased()=="mobileconfig") else {
+                throw GPError.invalid("Sai loại tệp. Hãy chọn P12/PFX hoặc mobileprovision đúng mục. Nếu là ZIP, giải nén trước.")
+            }
+            let attrs=try url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])
+            guard attrs.isRegularFile==true,attrs.isSymbolicLink != true else {throw GPError.invalid("Vui lòng chọn tệp gốc.")}
+            let file=try FileHandle(forReadingFrom:url)
+            defer {try? file.close()}
+            let d=try file.read(upToCount:4194305) ?? Data()
+            guard !d.isEmpty,d.count<=4194304 else {throw GPError.invalid("Tệp trống hoặc quá 4 MiB.")}
+            switch type {
+            case .key:key=d;label=url.lastPathComponent;password=""
+            case .profile:_=try GPProfile(d);profile=d
+            case .config:summary=try GPProfile.overview(d)
+            }
+            message="Đã đọc "+url.lastPathComponent
+        }catch {
+            message=error.localizedDescription+" Nếu tệp ở iCloud, hãy tải về Trên iPhone rồi thử lại."
+            if type == .config {summary=message}
+        }
     }
     func store(){
         guard let key else {return}
@@ -291,5 +327,32 @@ struct GPTeamChange:View {
                 }
             }
         }.navigationTitle("Chuyển Team ID").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct GPDocumentPicker:UIViewControllerRepresentable {
+    let extensions:[String]
+    let finish:(URL?)->Void
+    func makeCoordinator()->Delegate {Delegate(finish)}
+    func makeUIViewController(context:Context)->UIDocumentPickerViewController {
+        let types=extensions.compactMap{UTType(filenameExtension:$0)}+[UTType.data,UTType.item]
+        let picker=UIDocumentPickerViewController(forOpeningContentTypes:types,asCopy:true)
+        picker.allowsMultipleSelection=false
+        picker.delegate=context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ uiViewController:UIDocumentPickerViewController,context:Context){}
+    final class Delegate:NSObject,UIDocumentPickerDelegate {
+        let finish:(URL?)->Void
+        init(_ finish:@escaping(URL?)->Void){self.finish=finish}
+        func documentPickerWasCancelled(_ controller:UIDocumentPickerViewController){finish(nil)}
+        func documentPicker(_ controller:UIDocumentPickerViewController,didPickDocumentsAt urls:[URL]){
+            let url=urls.first
+            finish(url)
+            if let url,url.standardizedFileURL.path.hasPrefix(FileManager.default.temporaryDirectory.standardizedFileURL.path+"/"),
+               (try? url.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile)==true {
+                try? FileManager.default.removeItem(at:url)
+            }
+        }
     }
 }

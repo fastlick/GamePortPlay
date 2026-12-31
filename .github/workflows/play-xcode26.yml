@@ -1,4 +1,4 @@
-name: GamePort Play 2.7.0 Xcode 26 migration checks
+name: GamePort Play 2.7.1 Xcode 26 migration checks
 on:
   workflow_dispatch:
   push:
@@ -31,7 +31,7 @@ jobs:
         run: bash build.sh ../Host
       - uses: actions/upload-artifact@v7
         with:
-          name: GamePort-Play-2.7.0-ARM64
+          name: GamePort-Play-2.7.1-ARM64
           path: |
             GamePortPlay/out/*.ipa
             GamePortPlay/out/SHA256.txt
@@ -39,6 +39,6 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
-          name: GamePort-Play-2.7.0-Source
+          name: GamePort-Play-2.7.1-Source
           path: GamePortPlay/out/*Source.zip
           if-no-files-found: error

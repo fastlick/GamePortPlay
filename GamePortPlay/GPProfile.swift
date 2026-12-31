@@ -88,3 +88,12 @@ extension GPProfile {
         return pattern
     }
 }
+
+extension GPProfile {
+    static func pickerType(_ filename:String)->String? {
+        let lower=filename.lowercased()
+        if lower.hasSuffix(".p12") || lower.hasSuffix(".pfx"){return "key"}
+        if lower.hasSuffix(".mobileprovision") || lower.hasSuffix(".mobileprovision.txt"){return "profile"}
+        return nil
+    }
+}
