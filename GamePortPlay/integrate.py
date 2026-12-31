@@ -14,17 +14,17 @@ project=root/'LiveContainer.xcodeproj/project.pbxproj'
 project.write_text(project.read_text().replace('INFOPLIST_KEY_CFBundleDisplayName = LiveContainer;', 'INFOPLIST_KEY_CFBundleDisplayName = "GamePort Play";'))
 plist=root/'LiveContainer/Info.plist' 
 info=plistlib.loads(plist.read_bytes())
-info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.2.0',CFBundleVersion='220',
+info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.3.0',CFBundleVersion='230',
             GPHostVersion=info['CFBundleShortVersionString'],UIFileSharingEnabled=True,LSSupportsOpeningDocumentsInPlace=True)
 plist.write_bytes(plistlib.dumps(info))
 for path in root.glob('*/Info.plist'):
     if path.parent.name in ['LiveProcess','ShareExtension','LaunchAppExtension']:
         obj=plistlib.loads(path.read_bytes())
-        obj.update(CFBundleShortVersionString='2.2.0',CFBundleVersion='220')
+        obj.update(CFBundleShortVersionString='2.3.0',CFBundleVersion='230')
         path.write_bytes(plistlib.dumps(obj))
 dest=ui/'GamePort'
 dest.mkdir()
-for name in ['Core.swift','Store.swift','Play.swift','Files.swift']:
+for name in ['Core.swift','Store.swift','Play.swift','Files.swift','Unpack.swift','Provider.swift']:
     shutil.copy2(here/name,dest/name)
 tabs=ui/'Models/LCTab.swift'
 patch(tabs,'?? "apps" {','?? "gp" {')
@@ -56,7 +56,7 @@ assert 'forceJIT:false' in (ui/'Views/AppList/LCAppListOperations.swift').read_t
 assert 'host.appRequest = .gpPlay(' in (dest/'Play.swift').read_text()
 assert 'lib.queueFiles([url]' in (dest/'Files.swift').read_text()
 assert 'LCAppListView()' in (ui/'Views/LCTabView.swift').read_text()
-print('Integrated GamePort Play 2.2 and LiveContainer',info['GPHostVersion'])
+print('Integrated GamePort Play 2.3 and LiveContainer',info['GPHostVersion'])
 
 # Keep fallback extension lookup and application metadata scoped to this host.
 for component in ['LiveContainerSwiftUI/Utilities/LCUtils.m','LiveContainer/LivePlugInSupport/NSExtension+GuestHooks.m']:
@@ -104,3 +104,7 @@ patch(ops,'    }\\n\\n    func startInstallFromUrl()'.replace('\\n','\n'),'''   
     }
 
     func startInstallFromUrl()''')
+with (ui/'LiveContainerSwiftUI-Bridging-Header.h').open('a') as bridge:
+    bridge.write('\n'+(here/'Archive.h').read_text())
+project.write_text(project.read_text().replace('OTHER_LDFLAGS = "-Wl,-U,_OBJC_CLASS_$_RBSTarget";','OTHER_LDFLAGS = "-larchive -Wl,-U,_OBJC_CLASS_$_RBSTarget";'))
+assert project.read_text().count('-larchive ')>=2

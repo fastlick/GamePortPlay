@@ -7,7 +7,7 @@ struct Profile: Codable {
     var route="", notes=""
     var last: Date?
     var folder:Data?
-    var guestID:String?
+    var guestID:String?, dataDir:String?
     var dataLocation:String?, setup:String?, dataContainer:String?
 }
 struct Entry:Identifiable {
@@ -120,8 +120,12 @@ final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @u
             let head=try h.read(upToCount:128) ?? Data()
             guard !head.isEmpty, !String(decoding:head,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines).hasPrefix("<"),
                   !name.lowercased().hasSuffix(".ipa") || head.starts(with:[80,75,3,4]) else {throw GPError.invalid("Máy chủ không trả đúng tệp.")}
-            if rows[i].role=="IPA" {guard head.starts(with:[80,75,3,4]),name.lowercased().hasSuffix(".ipa") else {throw GPError.invalid("Cần tệp .ipa hợp lệ. Mở trang nguồn hoặc chọn tệp.")}}
-            if rows[i].role=="Data", !["iso","img"].contains((name as NSString).pathExtension.lowercased()) {rows[i].role=nil}
+            let ext=(name as NSString).pathExtension.lowercased()
+            if rows[i].role=="IPA" && !Unpack.archives.contains(ext) {guard head.starts(with:[80,75,3,4]),name.lowercased().hasSuffix(".ipa") else {throw GPError.invalid("Cần tệp .ipa hợp lệ. Mở trang nguồn hoặc chọn tệp.")}}
+            if rows[i].role != nil {
+                guard Unpack.accepted.contains(ext) else {throw GPError.invalid("Loại tệp không hỗ trợ.")}
+                if rows[i].role=="Data",ext=="ipa" {throw GPError.invalid("Liên kết Data trả IPA.")}
+            }
             let target=try Disk.unique(Disk.dir(rows[i].game,"Downloads"),name)
             try Disk.fm.moveItem(at:file,to:target)
             rows[i].status="Đã lưu • "+name;rows[i].progress=1;rows[i].saved=name
@@ -135,6 +139,7 @@ final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @u
 @MainActor final class Library:ObservableObject {
     static let shared=Library()
     @Published var importing:String?
+    @Published var extracting=false
     @Published var games:[Game]=[]
     @Published var custom:[Game]=[] {
         didSet {UserDefaults.standard.set(try? JSONEncoder().encode(custom),forKey:"gp.custom")}
@@ -191,7 +196,7 @@ final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @u
 
 extension Library {
     func continueSetup(_ host:SharedModel) {
-        guard UIApplication.shared.applicationState == .active, importing==nil,host.selectedTab=="gp",host.appRequest==nil else {return}
+        guard UIApplication.shared.applicationState == .active, importing==nil,!extracting,host.selectedTab=="gp",host.appRequest==nil else {return}
         let queue=Transfers.shared
         for i in queue.rows.indices.reversed() {
             let job=queue.rows[i]
@@ -200,8 +205,36 @@ extension Library {
             do {
                 try Disk.valid(name)
                 let file=try Disk.dir(id,"Downloads").appendingPathComponent(name)
-                let attrs=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])
-                guard attrs.isRegularFile==true,attrs.isSymbolicLink != true else {throw GPError.invalid("Tệp không hợp lệ")}
+                let attrs=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.isDirectoryKey])
+                if attrs.isRegularFile==true,attrs.isSymbolicLink != true,Unpack.archives.contains(file.pathExtension.lowercased()),role != "Expanded" {
+                    extracting=true
+                    queue.rows[i].status="Đang giải nén…"
+                    Task {
+                        defer {extracting=false;continueSetup(host)}
+                        do {
+                            let names=try await Task.detached(priority:.utility) {
+                                try Unpack.extract(file,limit:Disk.available()-536870912)
+                            }.value
+                            if let j=queue.rows.firstIndex(where:{$0.id==job.id}) {
+                                queue.rows[j].role=nil
+                                queue.rows[j].status="Đã giải nén • Giữ bản gốc"
+                            }
+                            for n in names {
+                                let ipa=n.lowercased().hasSuffix(".ipa")
+                                let hold=ipa && role=="Data"
+                                queue.rows.insert(Download(id:Int.random(in:Int.min ... -1),game:id,name:n,progress:1,status:hold ? "IPA trong Data • Nhập thủ công":"Đã giải nén",active:false,role:hold ? nil:(ipa ? "IPA":"Expanded"),saved:n),at:0)
+                            }
+                        } catch {
+                            if let j=queue.rows.firstIndex(where:{$0.id==job.id}) {
+                                queue.rows[j].role=nil
+                                queue.rows[j].status=error.localizedDescription
+                            }
+                            message=error.localizedDescription
+                        }
+                    }
+                    return
+                }
+                guard attrs.isRegularFile==true || (role != "IPA" && attrs.isDirectory==true),attrs.isSymbolicLink != true else {throw GPError.invalid("Tệp không hợp lệ")}
                 if role=="IPA" {
                     guard file.pathExtension.lowercased()=="ipa" else {throw GPError.invalid("Sai loại IPA")}
                     queue.rows[i].role=nil
@@ -218,7 +251,13 @@ extension Library {
                 }
                 guard !queue.rows.contains(where:{$0.game==id && $0.role=="IPA" && ($0.active || $0.saved != nil)}) else {continue}
                 queue.rows[i].role=nil
-                guard let target=PackagePlan.target(name,id:bid) else {throw GPError.invalid("Chưa có quy tắc Data. Tệp được giữ trong Tải về.")}
+                let known=PackagePlan.target(name,id:bid)
+                guard known != nil || p.dataDir != nil else {
+                    queue.rows[i].role=role
+                    queue.rows[i].status="Chọn đường dẫn Data trong Cài nhanh"
+                    continue
+                }
+                let target=known ?? name
                 guard !app.isAppRunning else {throw GPError.invalid("Đóng game rồi thử gắn Data lại.")}
                 app.gpPrepareContainer()
                 guard let c=app.uiSelectedContainer,c.storageBookMark==nil,c.appIdentifier==bid,
@@ -228,12 +267,23 @@ extension Library {
                 guard root.resolvingSymlinksInPath().deletingLastPathComponent().standardizedFileURL.path == (c.isShared ? LCPath.lcGroupDataPath : LCPath.dataPath).resolvingSymlinksInPath().standardizedFileURL.path else {throw GPError.invalid("Đường dẫn không hợp lệ.")}
                 try Disk.fm.createDirectory(at:docs,withIntermediateDirectories:true)
                 guard docs.resolvingSymlinksInPath().path==root.resolvingSymlinksInPath().appendingPathComponent("Documents").path else {throw GPError.invalid("Thư mục liên kết không được hỗ trợ.")}
-                let dest=try Disk.unique(docs,target)
+                var folder=docs
+                if known==nil,let path=p.dataDir {
+                    for component in path.split(separator:"/") {
+                        try Disk.valid(String(component))
+                        let next=folder.appendingPathComponent(String(component))
+                        guard next.resolvingSymlinksInPath().path==folder.resolvingSymlinksInPath().appendingPathComponent(String(component)).path else {throw GPError.invalid("Đường dẫn liên kết.")}
+                        try Disk.fm.createDirectory(at:next,withIntermediateDirectories:true)
+                        folder=next
+                    }
+                }
+                let location="Documents/"+(known==nil && !(p.dataDir ?? "").isEmpty ? (p.dataDir ?? "")+"/":"")+target
+                let dest=try Disk.unique(folder,target)
                 try Disk.fm.moveItem(at:file,to:dest)
-                profiles[id]?.dataLocation="Documents/"+target
+                profiles[id]?.dataLocation=location
                 profiles[id]?.dataContainer=c.folderName
                 profiles[id]?.setup="Đã gắn Data"
-                queue.rows[i].status="Đã chuyển vào Documents/"+target
+                queue.rows[i].status="Đã chuyển vào "+location
                 queue.rows[i].saved=nil
             } catch {
                 queue.rows[i].role=nil
@@ -267,7 +317,7 @@ extension Library {
                         let grant=u.startAccessingSecurityScopedResource()
                         defer {if grant {u.stopAccessingSecurityScopedResource()}}
                         let name=u.lastPathComponent
-                        guard ["ipa","img","iso"].contains(u.pathExtension.lowercased()) else {throw GPError.invalid("Chọn IPA, IMG hoặc ISO.")}
+                        guard Unpack.accepted.contains(u.pathExtension.lowercased()) || (u.deletingLastPathComponent().standardizedFileURL.path==folder.standardizedFileURL.path && u.hasDirectoryPath) else {throw GPError.invalid("Chọn IPA, Data, ZIP hoặc RAR.")}
                         let dest=folder.appendingPathComponent(name)
                         if dest.standardizedFileURL != u.standardizedFileURL {
                             try Disk.duplicate(u,to:Disk.unique(folder,name))
@@ -277,7 +327,7 @@ extension Library {
                     return names
                 }.value
                 for name in items {
-                    let role=name.lowercased().hasSuffix(".ipa") ? "IPA":"Data"
+                    let role=name.lowercased().hasSuffix(".ipa") ? "IPA":(Unpack.archives.contains((name as NSString).pathExtension.lowercased()) ? "Package":"Data")
                     Transfers.shared.rows.insert(Download(id:Int.random(in:Int.min ... -1),game:game.id,name:game.title+" · "+name,progress:1,status:"Đã nhập tệp",active:false,role:role,saved:name),at:0)
                 }
                 continueSetup(host)

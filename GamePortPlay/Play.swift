@@ -270,7 +270,7 @@ struct GPSettings:View{
     @AppStorage("gp.sync") var sync=true
     var body:some View{
         Form{
-            Section("GamePort Play 2.2 • ARM64"){
+            Section("GamePort Play 2.3 • ARM64"){
                 Toggle("Đồng bộ khi mở",isOn:$sync)
                 Button("Đồng bộ ngay"){Task{await lib.sync()}}.disabled(lib.syncing)
                 Text(lib.source).font(.footnote)
@@ -295,6 +295,8 @@ struct QuickSetup:View {
     @State var dataURL=""
     @State var confirm=false
     @State var selecting=false
+    @State var provider:Provider?
+    @State var directory=""
     var profile:Profile {lib.profiles[game.id] ?? Profile()}
     var sources:[(String,URL)] {
         var items=[(String,URL)]()
@@ -306,18 +308,39 @@ struct QuickSetup:View {
                 items.append((role,PackagePlan.download(u)))
             }
         }
-        return items
+        return items.filter{!Provider.matches($0.1)}
     }
     var body:some View {
         Section("Cài nhanh") {
             if let note=profile.setup {Text(note).font(.footnote)}
             if let path=profile.dataLocation {Label(path,systemImage:"folder.fill").font(.caption).textSelection(.enabled)}
+            ForEach(Array((game.actions ?? []).enumerated()),id:\.offset){_,r in
+                if let u=r.url,Provider.matches(u) {
+                    Button {provider=Provider(url:u)} label:{
+                        Label(r.label+" • "+(u.host ?? ""),systemImage:"arrow.down.app")
+                    }
+                }
+            }
+            DisclosureGroup("Thư mục Data • "+(profile.dataDir.map{"Documents/"+$0} ?? "Tự nhận diện")) {
+                Text("Nếu chưa có quy tắc, nhập thư mục con theo hướng dẫn game hoặc để trống cho Documents. Giữ nguyên tên tệp.").font(.caption)
+                TextField("Ví dụ Data/Game",text:$directory).autocorrectionDisabled().textInputAutocapitalization(.never)
+                Button("Lưu và gắn Data đang chờ"){
+                    let parts=directory.split(separator:"/").map(String.init)
+                    do {
+                        guard parts.count<=12 else {throw GPError.invalid("Đường dẫn quá dài.")}
+                        for part in parts {try Disk.valid(part)}
+                        lib.profiles[game.id,default:Profile()].dataDir=parts.joined(separator:"/")
+                        lib.continueSetup(host)
+                    } catch {lib.message=error.localizedDescription}
+                }
+                Button("Chỉ dùng quy tắc tự động"){lib.profiles[game.id]?.dataDir=nil;directory=""}
+            }.onAppear{directory=profile.dataDir ?? ""}
             TextField("URL IPA thay thế (tùy chọn)",text:$ipa).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             TextField("URL Data thay thế (tùy chọn)",text:$dataURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-            Button("Tải và thiết lập",systemImage:"arrow.down.circle.fill"){confirm=true}
+            Button("Tải link trực tiếp và thiết lập",systemImage:"arrow.down.circle.fill"){confirm=true}
                 .disabled(sources.isEmpty || transfers.rows.contains{$0.game==game.id && $0.active} || lib.importing != nil)
             Button("Chọn IPA và Data từ Tệp",systemImage:"folder.badge.plus"){selecting=true}
-            Text("Chỉ chọn IPA tin cậy. GamePort sẽ tự nhập và ghép game. Nếu cần xác minh, mở trang bên dưới rồi chọn tệp đã tải. Giải nén trước khi chọn ISO hoặc IMG.").font(.caption).foregroundStyle(.secondary)
+            Text("Chỉ chọn IPA tin cậy. GamePort sẽ tự nhập và ghép game. Nếu cần xác minh, mở trang bên dưới rồi chọn tệp đã tải. ZIP và RAR tự giải nén. Chọn từng nguồn chia sẻ ở trên, giữ cửa sổ mở đến khi tải xong.").font(.caption).foregroundStyle(.secondary)
             ForEach(Array(transfers.rows.filter{$0.game==game.id}.prefix(3))){job in
                 VStack(alignment:.leading){
                     Text(job.name).font(.caption.bold()).lineLimit(1)
@@ -326,10 +349,11 @@ struct QuickSetup:View {
                 }
             }
         }
+        .sheet(item:$provider){ProviderSheet(game:game,item:$0)}
         .fileImporter(isPresented:$selecting,allowedContentTypes:[.item],allowsMultipleSelection:true){result in
             if case .success(let files)=result {
                 let n=files.filter{$0.pathExtension.lowercased()=="ipa"}.count
-                guard n<=1,files.count-n<=1 else {lib.message="Chọn tối đa một IPA và một tệp Data cho mỗi game.";return}
+                guard n<=1,files.count<=2 else {lib.message="Chọn tối đa một IPA và một tệp Data cho mỗi game.";return}
                 lib.queueFiles(files,game:game,host:host)
             }
         }

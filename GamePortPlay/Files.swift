@@ -61,7 +61,7 @@ struct Folder:View {
                             ShareLink(item:f.url){Label("Chia sẻ",systemImage:"square.and.arrow.up")}
                             Spacer()
                             Menu {
-                                if area=="Downloads" && !f.directory && ["ipa","iso","img"].contains(f.url.pathExtension.lowercased()) {
+                                if area=="Downloads" && (f.directory || Unpack.accepted.contains(f.url.pathExtension.lowercased())) {
                                     Button("Thiết lập cho game"){importingIPA=f.url}
                                 }
                                 Button("Đổi tên"){rename=f.url;name=f.url.lastPathComponent;editing=true}

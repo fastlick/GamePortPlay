@@ -1,10 +1,10 @@
-# GamePort Play 2.2 • iPhone ARM64, iOS 18+
+# GamePort Play 2.3 • iPhone ARM64, iOS 18+
 
 Modified by GamePort, 2026-12-31. This is an unofficial, modified build of LiveContainer 3.8.18, distributed under GNU AGPL v3, without warranty. Original copyright notices and license are retained. Source and build scripts accompany the IPA. The separate app identifier com.fastlick.gameport.play.host keeps v2.0 data separate. Do not install over an existing LiveContainer installation. Both register the same URL scheme.
 
 ## Sử dụng
 
-Trong trang game, chọn Cài nhanh → Tải và thiết lập rồi xác nhận nguồn. Play xử lý liên kết HTTPS trả thẳng tệp IPA, IMG hoặc ISO. Khi tải nền xong, mở lại tab Play để tiếp tục. Với trang chia sẻ cần xác minh hoặc gói nén, tải và giải nén trước rồi dùng Chọn IPA và Data từ Tệp. Không thay IPA đã có. Bản nhập mới được gán khi LiveContainer ký thành công.
+Trong trang game, chọn Cài nhanh → Tải và thiết lập rồi xác nhận nguồn. Play xử lý liên kết HTTPS trả thẳng tệp IPA, ZIP, RAR, IMG hoặc ISO. Khi tải nền xong, mở lại tab Play để tiếp tục. Với GoFile, DropDrive và Buzzheavier, chọn nút nguồn trong Cài nhanh, xác minh nếu cần, chọn tệp, giữ trang mở rồi xác nhận Nhập. Nếu trang không chuyển tệp cho WebKit, dùng Safari và Chọn IPA và Data từ Tệp. Không hỗ trợ mọi chuyển hướng hoặc cửa sổ bật lên. Không thay IPA đã có. Bản nhập mới được gán khi LiveContainer ký thành công.
 
 Quy tắc mặc định trong Documents của vùng dữ liệu đã chọn là romfs.img cho org.nxnative.*, Local Disc.iso cho com.portlibrary.localdisc và The Amazing Spider-Man 2.iso cho org.tasm2recomp.ios. Đây là quy tắc dựa trên phân tích tĩnh. Hãy kiểm tra đúng tệp cho từng phiên bản. File được chuyển từ kho tải vào vùng game, không ghi đè. Dữ liệu chưa nhận diện vẫn ở kho tải.
 
@@ -16,3 +16,9 @@ Vào IPA, nhấn + để nhập từng tệp. Để thử lại với IPA hoặc
 ## Reproduction
 
 From https://github.com/fastlick/GamePortPlay/tree/main/GamePortPlay, use a clean checkout of https://github.com/LiveContainer/LiveContainer at 527ea7ec64b4a2ac9de4016cc7d20969a32e81f1 with submodules in a sibling Host directory. Run bash build.sh ../Host on a macOS runner with Xcode. The source archive includes a pristine Host snapshot, the pinned litehook dependency, Package.resolved, integration script and GamePort source. From an extracted archive run cd Source/GamePortPlay and then bash build.sh ../Host. Use a fresh extraction each time. The script checks the bundled source manifest before applying changes. The overlay modifies app identity, icon, default navigation, internal guest request routing and download callbacks. LiveContainer remains responsible for signing and guest launch. No signing identity, guest game or separate SideStore distribution is packaged. Use trusted IPA files only. See https://livecontainer.github.io/ for upstream documentation.
+
+### Data trong 2.3
+
+ZIP, RAR và RAR5 đơn phần được giải nén bằng libarchive hệ thống. Giữ gói gốc. Cần dung lượng cho cả hai bản và 512 MiB dự phòng. Tối đa 50.000 mục và 96 GiB sau giải nén. Không tự xử lý gói có mật khẩu, nhiều phần, lồng nhau hoặc nhiều IPA. Chỉ nhập gói tin cậy có quyền sử dụng.
+
+Mỗi game có thể lưu thư mục đích riêng trong Documents ở Cài nhanh → Thư mục Data. Nếu chưa nhận diện được đường dẫn, kiểm tra hướng dẫn của bản port trước khi lưu. Giữ nguyên cây thư mục, bỏ tiền tố Documents chung, không hợp nhất thư mục trùng tên. Đường dẫn được lưu không chứng minh game tương thích. Các bản port cần Library hoặc cấu trúc riêng có thể cần thao tác thủ công.
