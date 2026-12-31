@@ -65,7 +65,7 @@ enum GPExport {
             } else {try fm.removeItem(at:plugins)}
         }
         if let failure=GPSealCopy(app,record.key,record.password,rights) {throw GPError.invalid(failure)}
-        let output=fm.temporaryDirectory.appendingPathComponent("GamePort-Play-2.6-"+UUID().uuidString+".ipa")
+        let output=fm.temporaryDirectory.appendingPathComponent("GamePort-Play-2.7-"+UUID().uuidString+".ipa")
         guard GPPackCopy(work,output) else {
             try? fm.removeItem(at:output)
             throw GPError.invalid("Không thể đóng gói IPA.")
@@ -82,6 +82,7 @@ struct GPExportView:View {
     @State private var busy=false
     @State private var status=""
     @State private var output:URL?
+    @State private var installing=false
     init(record:GPRecord,device:String){
         self.record=record
         _device=State(initialValue:device)
@@ -101,6 +102,7 @@ struct GPExportView:View {
             Section {
                 if busy {ProgressView("Đang kiểm tra và ký…")}
                 else if let output {
+                    Button("Cài qua HTTPS"){installing=true}.sheet(isPresented:$installing){NavigationStack{GPInstallView(file:output,bundle:identifier.trimmingCharacters(in:.whitespacesAndNewlines))}}
                     ShareLink(item:output){Label("Lưu IPA vào Tệp",systemImage:"square.and.arrow.up")}
                     Button("Xóa bản xuất tạm",role:.destructive){cleanup()}
                 } else {
@@ -114,7 +116,7 @@ struct GPExportView:View {
             }
         }.navigationTitle("Ký bản sao").navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(busy)
-        .onDisappear{if !busy {cleanup()}}
+        .onDisappear{if !busy && !installing {cleanup()}}
     }
     func cleanup(){
         if let output {try? FileManager.default.removeItem(at:output)}
