@@ -14,17 +14,17 @@ project=root/'LiveContainer.xcodeproj/project.pbxproj'
 project.write_text(project.read_text().replace('INFOPLIST_KEY_CFBundleDisplayName = LiveContainer;', 'INFOPLIST_KEY_CFBundleDisplayName = "GamePort Play";'))
 plist=root/'LiveContainer/Info.plist' 
 info=plistlib.loads(plist.read_bytes())
-info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.3.1',CFBundleVersion='231',
+info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.4.0',CFBundleVersion='240',
             GPHostVersion=info['CFBundleShortVersionString'],UIFileSharingEnabled=True,LSSupportsOpeningDocumentsInPlace=True)
 plist.write_bytes(plistlib.dumps(info))
 for path in root.glob('*/Info.plist'):
     if path.parent.name in ['LiveProcess','ShareExtension','LaunchAppExtension']:
         obj=plistlib.loads(path.read_bytes())
-        obj.update(CFBundleShortVersionString='2.3.1',CFBundleVersion='231')
+        obj.update(CFBundleShortVersionString='2.4.0',CFBundleVersion='240')
         path.write_bytes(plistlib.dumps(obj))
 dest=ui/'GamePort'
 dest.mkdir()
-for name in ['Core.swift','Store.swift','Play.swift','Files.swift','Unpack.swift','Provider.swift','GPCert.swift']:
+for name in ['Core.swift','Store.swift','Play.swift','Files.swift','Unpack.swift','Provider.swift','GPCert.swift','GPProfile.swift']:
     shutil.copy2(here/name,dest/name)
 tabs=ui/'Models/LCTab.swift'
 patch(tabs,'?? "apps" {','?? "gp" {')
@@ -56,7 +56,7 @@ assert 'forceJIT:false' in (ui/'Views/AppList/LCAppListOperations.swift').read_t
 assert 'host.appRequest = .gpPlay(' in (dest/'Play.swift').read_text()
 assert 'lib.queueFiles([url]' in (dest/'Files.swift').read_text()
 assert 'LCAppListView()' in (ui/'Views/LCTabView.swift').read_text()
-print('Integrated GamePort Play 2.3.1 and LiveContainer',info['GPHostVersion'])
+print('Integrated GamePort Play 2.4.0 and LiveContainer',info['GPHostVersion'])
 
 # Keep fallback extension lookup and application metadata scoped to this host.
 for component in ['LiveContainerSwiftUI/Utilities/LCUtils.m','LiveContainer/LivePlugInSupport/NSExtension+GuestHooks.m']:
@@ -166,7 +166,7 @@ s=settings.read_text()
 start=s.index('                        if !certificateDataFound {')
 end=s.index('                            Button {\n                                Task{ await removeCertificate()',start)
 s=s[:start]+'''                        NavigationLink { GPCertView() } label: {
-                            Label("Chứng chỉ ngoài (.p12, .pfx)",systemImage:"person.badge.key")
+                            Label("Certificate Manager",systemImage:"person.badge.key")
                         }
                         if certificateDataFound && !GPHasIdentity() {
 '''+s[end:]
@@ -180,3 +180,32 @@ s=s[:s.index('    func export() {')]+s[s.index('    func exportMainBundle() {'):
 s=s[:s.index('    func importCertificate() async {')]+s[s.index('    func importCertificateFromSideStore() async {'):]
 assert 'await importCertificate()' not in s and 'pass.txt' not in s
 settings.write_text(s)
+# Use exactly the signing engine's identity parser and compare leaf DER with the profile.
+header.write_text(header.read_text()+"""
+NSData * _Nullable GPLeaf(NSData * _Nonnull key, NSString * _Nonnull password);
+NSDate * _Nullable GPExpiry(NSData * _Nonnull key, NSString * _Nonnull password);
+NSString * _Nullable GPActiveID(void);
+""")
+signer=ui/'codesign/CodeSigner.m'
+signer.write_text(signer.read_text()+"""
+NSData *GPLeaf(NSData *key, NSString *password) {
+    SecIdentityRef identity=copyPKCS12Identity(key,password,NULL);
+    if (!identity) return nil;
+    SecCertificateRef cert=NULL;
+    OSStatus status=SecIdentityCopyCertificate(identity,&cert);
+    CFRelease(identity);
+    if (status!=errSecSuccess || !cert) return nil;
+    NSData *der=CFBridgingRelease(SecCertificateCopyData(cert));
+    CFRelease(cert);
+    return der;
+}
+""")
+utils.write_text(utils.read_text()+"""
+NSDate *GPExpiry(NSData *key, NSString *password) {
+    return [LCCertWrapper certificateWithPKCS12Data:key password:password error:nil].notValidAfter;
+}
+NSString *GPActiveID(void) { return GPReadIdentity()[@"record"]; }
+""")
+for file in [header,utils]:
+    patch(file,'GPStoreIdentity(NSData *','GPStoreIdentity(NSString * _Nonnull record, NSData *')
+patch(utils,'@{@"key":key,@"pass":password}', '@{@"key":key,@"pass":password,@"record":record}')

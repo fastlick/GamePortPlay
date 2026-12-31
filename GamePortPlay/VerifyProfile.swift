@@ -1,0 +1,30 @@
+import Foundation
+@main struct VerifyProfile {
+ static func main() throws {
+    let cert=Data([0,1,2])
+    let plist:[String:Any]=["TeamIdentifier":["TEAM"],"ExpirationDate":Date.distantFuture,"Entitlements":["application-identifier":"TEAM.*","get-task-allow":true] as [String:Any],"ProvisionedDevices":["ABC-123"],"DeveloperCertificates":[cert]]
+    func make(_ extra:[String:Any])throws->GPProfile {
+        let xml=try PropertyListSerialization.data(fromPropertyList:plist.merging(extra){_,b in b},format:.xml,options:0)
+        return try GPProfile(Data([0,1])+xml+Data([0,1]))
+    }
+    let p=try make([:])
+    try p.check(cert,"TEAM","abc-123")
+    precondition(p.kind=="Development")
+    precondition((try? p.check(Data([1]),"TEAM",""))==nil)
+    precondition((try? p.check(cert,"OTHER",""))==nil)
+    precondition((try? p.check(cert,"TEAM","no"))==nil)
+    let expired=try make(["ExpirationDate":Date.distantPast])
+    precondition((try? expired.check(cert,"TEAM",""))==nil)
+    let adHoc=try make(["Entitlements":["application-identifier":"TEAM.*"]])
+    precondition(adHoc.kind=="Ad Hoc")
+    let enterprise=try make(["ProvisionsAllDevices":true])
+    precondition(enterprise.kind=="Enterprise")
+    precondition((try? GPProfile(Data()))==nil)
+    if CommandLine.arguments.count==2 {
+        let config=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
+        print(try GPProfile.overview(config))
+        precondition((try? GPProfile(config))==nil)
+    }
+    print("PASS profile metadata, certificate matching, expiry, team, device and type")
+ }
+}

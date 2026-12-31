@@ -270,7 +270,7 @@ struct GPSettings:View{
     @AppStorage("gp.sync") var sync=true
     var body:some View{
         Form{
-            Section("GamePort Play 2.3.1 • ARM64"){
+            Section("GamePort Play 2.4.0 • ARM64"){
                 Toggle("Đồng bộ khi mở",isOn:$sync)
                 Button("Đồng bộ ngay"){Task{await lib.sync()}}.disabled(lib.syncing)
                 Text(lib.source).font(.footnote)
@@ -312,7 +312,7 @@ struct QuickSetup:View {
     }
     var body:some View {
         Section("Cài nhanh") {
-            if host.multiLCStatus != 2 {NavigationLink {GPCertView()} label:{Label("Chứng chỉ ngoài (.p12, .pfx)",systemImage:"person.badge.key")}}
+            if host.multiLCStatus != 2 {NavigationLink {GPCertView()} label:{Label("Certificate Manager",systemImage:"person.badge.key")}}
             if let note=profile.setup {Text(note).font(.footnote)}
             if let path=profile.dataLocation {Label(path,systemImage:"folder.fill").font(.caption).textSelection(.enabled)}
             ForEach(Array((game.actions ?? []).enumerated()),id:\.offset){_,r in
