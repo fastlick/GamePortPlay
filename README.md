@@ -1,4 +1,4 @@
-# GamePort Play 2.3
+# GamePort Play 2.3.1
 
 GamePort Play brings a SwiftUI game library and an IPA manager into one iPhone app. This unofficial build integrates [LiveContainer](https://github.com/LiveContainer/LiveContainer/tree/527ea7ec64b4a2ac9de4016cc7d20969a32e81f1) at a pinned revision. The Play tab requests JIT-less launch for compatible games. There is no guarantee that every IPA works.
 
