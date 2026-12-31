@@ -8,6 +8,7 @@ struct Profile: Codable {
     var last: Date?
     var folder:Data?
     var guestID:String?
+    var dataLocation:String?, setup:String?, dataContainer:String?
 }
 struct Entry:Identifiable {
     var id:URL {url}
@@ -66,6 +67,7 @@ struct Download:Codable,Identifiable {
     var progress:Double=0
     var status="Đang tải"
     var active=true
+    var role:String?, saved:String?
 }
 final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @unchecked Sendable {
     @Published var rows:[Download]=[] {
@@ -84,10 +86,10 @@ final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @u
         rows=(try? JSONDecoder().decode([Download].self,from:UserDefaults.standard.data(forKey:"gp.jobs") ?? Data())) ?? []
         _=session
     }
-    func start(_ u:URL,_ game:Game) {
+    func start(_ u:URL,_ game:Game,role:String?=nil) {
         let task=session.downloadTask(with:u)
         task.taskDescription=game.id
-        rows.insert(Download(id:task.taskIdentifier,game:game.id,name:game.title+" · "+u.lastPathComponent),at:0)
+        rows.insert(Download(id:task.taskIdentifier,game:game.id,name:game.title+" · "+u.lastPathComponent,role:role),at:0)
         task.resume()
     }
     func control(_ row:Download,stop:Bool){
@@ -118,9 +120,11 @@ final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @u
             let head=try h.read(upToCount:128) ?? Data()
             guard !head.isEmpty, !String(decoding:head,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines).hasPrefix("<"),
                   !name.lowercased().hasSuffix(".ipa") || head.starts(with:[80,75,3,4]) else {throw GPError.invalid("Máy chủ không trả đúng tệp.")}
+            if rows[i].role=="IPA" {guard head.starts(with:[80,75,3,4]),name.lowercased().hasSuffix(".ipa") else {throw GPError.invalid("Cần tệp .ipa hợp lệ. Mở trang nguồn hoặc chọn tệp.")}}
+            if rows[i].role=="Data", !["iso","img"].contains((name as NSString).pathExtension.lowercased()) {rows[i].role=nil}
             let target=try Disk.unique(Disk.dir(rows[i].game,"Downloads"),name)
             try Disk.fm.moveItem(at:file,to:target)
-            rows[i].status="Đã lưu • "+name;rows[i].progress=1
+            rows[i].status="Đã lưu • "+name;rows[i].progress=1;rows[i].saved=name
         } catch {rows[i].status=error.localizedDescription}
     }
     func urlSession(_ session:URLSession,task:URLSessionTask,didCompleteWithError error:Error?){
@@ -129,6 +133,8 @@ final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @u
     func urlSessionDidFinishEvents(forBackgroundURLSession session:URLSession){completion?();completion=nil}
 }
 @MainActor final class Library:ObservableObject {
+    static let shared=Library()
+    @Published var importing:String?
     @Published var games:[Game]=[]
     @Published var custom:[Game]=[] {
         didSet {UserDefaults.standard.set(try? JSONEncoder().encode(custom),forKey:"gp.custom")}
@@ -180,5 +186,102 @@ final class Transfers:NSObject, ObservableObject, URLSessionDownloadDelegate, @u
         let url=try URL(resolvingBookmarkData:d,options:[],relativeTo:nil,bookmarkDataIsStale:&stale)
         guard !stale else {throw GPError.invalid("Chọn lại thư mục để cấp quyền.")}
         return url
+    }
+}
+
+extension Library {
+    func continueSetup(_ host:SharedModel) {
+        guard UIApplication.shared.applicationState == .active, importing==nil,host.selectedTab=="gp",host.appRequest==nil else {return}
+        let queue=Transfers.shared
+        for i in queue.rows.indices.reversed() {
+            let job=queue.rows[i]
+            guard let role=job.role,let name=job.saved,!job.active else {continue}
+            let id=job.game
+            do {
+                try Disk.valid(name)
+                let file=try Disk.dir(id,"Downloads").appendingPathComponent(name)
+                let attrs=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])
+                guard attrs.isRegularFile==true,attrs.isSymbolicLink != true else {throw GPError.invalid("Tệp không hợp lệ")}
+                if role=="IPA" {
+                    guard file.pathExtension.lowercased()=="ipa" else {throw GPError.invalid("Sai loại IPA")}
+                    queue.rows[i].role=nil
+                    importing=id
+                    profiles[id,default:Profile()].setup="Đang nhập IPA…"
+                    host.appRequest = .gpInstall(file,id)
+                    host.selectedTab="apps"
+                    return
+                }
+                guard let p=profiles[id], !p.shortcut,let bid=p.guestID,
+                      let app=host.apps.first(where:{ Launch.matches(path:p.route,identifier:bid,installedPath:$0.appInfo.relativeBundlePath,installedID:$0.appInfo.bundleIdentifier(),hidden:$0.appInfo.isHidden,locked:$0.appInfo.isLocked,needsJIT:$0.uiIsJITNeeded) }) else {
+                    queue.rows[i].status="Data đang chờ gán IPA"
+                    continue
+                }
+                guard !queue.rows.contains(where:{$0.game==id && $0.role=="IPA"}) else {continue}
+                queue.rows[i].role=nil
+                guard let target=PackagePlan.target(name,id:bid) else {throw GPError.invalid("Chưa có quy tắc Data. Tệp được giữ trong Tải về.")}
+                guard !app.isAppRunning else {throw GPError.invalid("Đóng game rồi thử gắn Data lại.")}
+                app.gpPrepareContainer()
+                guard let c=app.uiSelectedContainer,c.storageBookMark==nil,c.appIdentifier==bid,
+                      UUID(uuidString:c.folderName) != nil else {throw GPError.invalid("Hãy chọn vùng dữ liệu nội bộ của game.")}
+                let root=c.containerURL
+                let docs=root.appendingPathComponent("Documents",isDirectory:true)
+                guard root.resolvingSymlinksInPath().deletingLastPathComponent().standardizedFileURL.path == (c.isShared ? LCPath.lcGroupDataPath : LCPath.dataPath).resolvingSymlinksInPath().standardizedFileURL.path else {throw GPError.invalid("Đường dẫn không hợp lệ.")}
+                try Disk.fm.createDirectory(at:docs,withIntermediateDirectories:true)
+                guard docs.resolvingSymlinksInPath().path==root.resolvingSymlinksInPath().appendingPathComponent("Documents").path else {throw GPError.invalid("Thư mục liên kết không được hỗ trợ.")}
+                let dest=try Disk.unique(docs,target)
+                try Disk.fm.moveItem(at:file,to:dest)
+                profiles[id]?.dataLocation="Documents/"+target
+                profiles[id]?.dataContainer=c.folderName
+                profiles[id]?.setup="Đã gắn Data"
+                queue.rows[i].status="Đã chuyển vào Documents/"+target
+                queue.rows[i].saved=nil
+            } catch {
+                queue.rows[i].role=nil
+                queue.rows[i].status=error.localizedDescription
+                profiles[id,default:Profile()].setup=error.localizedDescription
+            }
+        }
+    }
+    func installed(_ game:String,_ model:LCAppModel?,_ host:SharedModel) {
+        importing=nil
+        if let m=model,!m.appInfo.isHidden,!m.appInfo.isLocked,!m.uiIsJITNeeded,
+           let bid=m.appInfo.bundleIdentifier(),let path=m.appInfo.relativeBundlePath {
+            var p=profiles[game] ?? Profile()
+            if p.route != path || p.guestID != bid {p.dataLocation=nil;p.dataContainer=nil}
+            p.route=path;p.guestID=bid;p.favorite=true;p.shortcut=false;p.setup="Đã liên kết IPA"
+            profiles[game]=p
+            host.selectedTab="gp"
+            continueSetup(host)
+        } else {
+            profiles[game,default:Profile()].setup="Chưa liên kết IPA. Kiểm tra ký JIT-less và kho IPA."
+            for i in Transfers.shared.rows.indices where Transfers.shared.rows[i].game==game && Transfers.shared.rows[i].role=="Data" {Transfers.shared.rows[i].role=nil}
+        }
+    }
+    func queueFiles(_ files:[URL],game:Game,host:SharedModel) {
+        Task {
+            do {
+                let items=try await Task.detached { () throws -> [String] in
+                    var names=[String]()
+                    let folder=try Disk.dir(game.id,"Downloads")
+                    for u in files {
+                        let grant=u.startAccessingSecurityScopedResource()
+                        defer {if grant {u.stopAccessingSecurityScopedResource()}}
+                        let name=u.lastPathComponent
+                        guard ["ipa","img","iso"].contains(u.pathExtension.lowercased()) else {throw GPError.invalid("Chọn IPA, IMG hoặc ISO.")}
+                        let dest=folder.appendingPathComponent(name)
+                        if dest.standardizedFileURL != u.standardizedFileURL {
+                            try Disk.duplicate(u,to:Disk.unique(folder,name))
+                        }
+                        names.append(name)
+                    }
+                    return names
+                }.value
+                for name in items {
+                    let role=name.lowercased().hasSuffix(".ipa") ? "IPA":"Data"
+                    Transfers.shared.rows.insert(Download(id:Int.random(in:Int.min ... -1),game:game.id,name:game.title+" · "+name,progress:1,status:"Đã nhập tệp",active:false,role:role,saved:name),at:0)
+                }
+                continueSetup(host)
+            } catch {message=error.localizedDescription}
+        }
     }
 }

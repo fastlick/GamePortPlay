@@ -105,3 +105,27 @@ enum Check {
               (try? Catalog.parse("const ITEMS = [alert(1)]")) == nil else {throw GPError.invalid("Core test failed")}
     }
 }
+
+enum PackagePlan {
+    static func target(_ name:String, id:String) -> String? {
+        guard !name.contains("/"), !name.contains("\\"), !name.hasPrefix("."), name.utf8.count<220 else {return nil}
+        let suffix=(name as NSString).pathExtension.lowercased()
+        if suffix=="img" && id.hasPrefix("org.nxnative.") {return "romfs.img"}
+        if suffix=="iso" {
+            if id=="com.portlibrary.localdisc" {return "Local Disc.iso"}
+            if id=="org.tasm2recomp.ios" {return "The Amazing Spider-Man 2.iso"}
+        }
+        return nil
+    }
+    static func role(_ label:String) -> String? {
+        let s=label.lowercased()
+        if s.contains("ipa") {return "IPA"}
+        if s.contains("data") || s.contains("iso") || s.contains("romfs") {return "Data"}
+        return nil
+    }
+    static func download(_ u:URL)->URL {
+        if u.host=="drive.google.com",u.pathComponents.count>=5,Array(u.pathComponents.prefix(3))==["/","file","d"], Catalog.validID(u.pathComponents[3]),
+           let direct=URL(string:"https://drive.usercontent.google.com/uc?export=download&id="+u.pathComponents[3]) {return direct}
+        return u
+    }
+}

@@ -1,8 +1,13 @@
-# GamePort Play 2.1 • iPhone ARM64, iOS 18+
+# GamePort Play 2.2 • iPhone ARM64, iOS 18+
 
 Modified by GamePort, 2026-12-31. This is an unofficial, modified build of LiveContainer 3.8.18, distributed under GNU AGPL v3, without warranty. Original copyright notices and license are retained. Source and build scripts accompany the IPA. The separate app identifier com.fastlick.gameport.play.host keeps v2.0 data separate. Do not install over an existing LiveContainer installation. Both register the same URL scheme.
 
 ## Sử dụng
+
+Trong trang game, chọn Cài nhanh → Tải và thiết lập rồi xác nhận nguồn. Play xử lý liên kết HTTPS trả thẳng tệp IPA, IMG hoặc ISO. Khi tải nền xong, mở lại tab Play để tiếp tục. Với trang chia sẻ cần xác minh hoặc gói nén, tải và giải nén trước rồi dùng Chọn IPA và Data từ Tệp. Không thay IPA đã có. Bản nhập mới được gán khi LiveContainer ký thành công.
+
+Quy tắc mặc định trong Documents của vùng dữ liệu đã chọn là romfs.img cho org.nxnative.*, Local Disc.iso cho com.portlibrary.localdisc và The Amazing Spider-Man 2.iso cho org.tasm2recomp.ios. Đây là quy tắc dựa trên phân tích tĩnh. Hãy kiểm tra đúng tệp cho từng phiên bản. File được chuyển từ kho tải vào vùng game, không ghi đè. Dữ liệu chưa nhận diện vẫn ở kho tải.
+
 
 Ký IPA bằng phương thức tương thích với LiveContainer, giữ các extension cần thiết. Mở Settings để thiết lập ký JIT-less trong ứng dụng. Chỉ nhập game bạn tin cậy và có quyền sử dụng. Mã khách có thể truy cập dữ liệu khác trong ứng dụng này. Không nhập ứng dụng ngân hàng, mật khẩu hoặc tài khoản nhạy cảm.
 

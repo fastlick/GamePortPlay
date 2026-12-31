@@ -7,16 +7,20 @@ let mint=Color(red:0.36,green:0.94,blue:0.78)
 let surface=Color(red:0.045,green:0.065,blue:0.11)
 let tile=Color(red:0.095,green:0.13,blue:0.195)
 struct GamePortHub:View {
-    @StateObject private var lib=Library()
+    @StateObject private var lib=Library.shared
     @StateObject private var transfers=Transfers.shared
     @EnvironmentObject var host:SharedModel
     @State private var refreshed=false
+    @Environment(\.scenePhase) private var phase
     var body:some View {
         NavigationStack {
             Home(owned:lib.selected==1)
         }
         .environmentObject(lib).environmentObject(transfers)
         .preferredColorScheme(.dark).tint(mint)
+        .onChange(of:transfers.rows.map{$0.saved},initial:true){_,_ in lib.continueSetup(host)}
+        .onChange(of:phase){_,_ in lib.continueSetup(host)}
+        .onChange(of:host.selectedTab){_,_ in lib.continueSetup(host)}
         .alert("GamePort Play",isPresented:Binding(get:{lib.message != nil},set:{if !$0 {lib.message=nil}})){Button("Đóng"){lib.message=nil}} message:{Text(lib.message ?? "")}
         .task {
             if !refreshed && UserDefaults.standard.object(forKey:"gp.sync") as? Bool != false {refreshed=true;await lib.sync()}
@@ -143,6 +147,7 @@ struct Detail:View {
                   let id=guest.appInfo.bundleIdentifier(),id==p.guestID else {config=true;return}
             guard !guest.uiIsJITNeeded else {lib.message="IPA này hiện yêu cầu JIT. Hãy chọn game hỗ trợ JIT-less.";return}
             lib.profiles[game.id,default:Profile()].last=Date()
+            if let folder=p.dataContainer,guest.uiSelectedContainer?.folderName != folder {lib.message="Chọn lại vùng Data trong kho IPA.";return}
             host.appRequest = .gpPlay(p.route,id)
             host.selectedTab="apps"
             return
@@ -164,6 +169,7 @@ struct Detail:View {
                 if let s=game.summary {Text(s).font(.subheadline)}
                 if game.id.hasPrefix("local-") {Button("Gỡ mục khỏi thư viện",role:.destructive){remove=true}}
             }
+            QuickSetup(game:game)
             Section(game.id.hasPrefix("local-") ? "Nguồn tải riêng":"Bản tải trên GamePort"){
                 ForEach(Array((game.actions ?? []).enumerated()),id:\.offset){ _,r in
                     if let u=r.url {
@@ -174,9 +180,6 @@ struct Detail:View {
                         }.buttonStyle(.borderless)
                     }
                 }
-                TextField("Dán URL tải trực tiếp HTTPS",text:$direct).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                Button("Thêm vào hàng tải"){confirm=Catalog.web(direct)}.disabled(!direct.hasPrefix("https://") || Catalog.web(direct)==nil)
-                Text("Mở trang chia sẻ để tải thủ công. Dùng hàng tải khi URL trả tệp trực tiếp.").font(.caption).foregroundStyle(.secondary)
             }
             FilesSection(game:game)
             Section("Hiệu năng"){
@@ -189,7 +192,7 @@ struct Detail:View {
         .confirmationDialog("Gỡ mục và cấu hình? Tệp đã lưu vẫn còn trong ứng dụng Tệp.",isPresented:$remove,titleVisibility:.visible){
             Button("Gỡ",role:.destructive){dismiss();lib.custom.removeAll{$0.id==game.id};lib.profiles[game.id]=nil}
         }
-        .sheet(isPresented:$config){Route(profile:profile)}
+        .sheet(isPresented:$config,onDismiss:{lib.continueSetup(host)}){Route(profile:profile)}
         .confirmationDialog("Tải từ \(confirm?.host ?? "")?",isPresented:Binding(get:{confirm != nil},set:{if !$0 {confirm=nil}}),titleVisibility:.visible){
             if let u=confirm {Button("Tải vào \(game.title)"){transfers.start(u,game);lib.profiles[game.id,default:Profile()].favorite=true;lib.message="Đã thêm vào hàng tải."}}
         } message:{Text("Còn trống \(units(Disk.available())). Tệp IPA sẽ không tự cài.")}
@@ -214,7 +217,7 @@ struct Route:View {
                         ForEach(host.apps.filter{!$0.appInfo.isLocked && !$0.appInfo.isHidden},id:\.self){ app in
                             if let path=app.appInfo.relativeBundlePath,let id=app.appInfo.bundleIdentifier() {
                                 Button {
-                                    profile.shortcut=false;profile.guestID=id;profile.route=path;dismiss()
+                                    if profile.route != path {profile.dataContainer=nil;profile.dataLocation=nil};profile.shortcut=false;profile.guestID=id;profile.route=path;dismiss()
                                 } label:{
                                     VStack(alignment:.leading){
                                         Text(app.appInfo.displayName() ?? path).bold()
@@ -267,7 +270,7 @@ struct GPSettings:View{
     @AppStorage("gp.sync") var sync=true
     var body:some View{
         Form{
-            Section("GamePort Play 2.1 • ARM64"){
+            Section("GamePort Play 2.2 • ARM64"){
                 Toggle("Đồng bộ khi mở",isOn:$sync)
                 Button("Đồng bộ ngay"){Task{await lib.sync()}}.disabled(lib.syncing)
                 Text(lib.source).font(.footnote)
@@ -281,5 +284,63 @@ struct GPSettings:View{
                 Link("Tài liệu LiveContainer",destination:URL(string:"https://livecontainer.github.io/")!)
             }
         }.navigationTitle("Cài đặt")
+    }
+}
+struct QuickSetup:View {
+    let game:Game
+    @EnvironmentObject var host:SharedModel
+    @EnvironmentObject var lib:Library
+    @EnvironmentObject var transfers:Transfers
+    @State var ipa=""
+    @State var dataURL=""
+    @State var confirm=false
+    @State var selecting=false
+    var profile:Profile {lib.profiles[game.id] ?? Profile()}
+    var sources:[(String,URL)] {
+        var items=[(String,URL)]()
+        for (role,override) in [("IPA",ipa),("Data",dataURL)] {
+            if !override.isEmpty {
+                guard override.hasPrefix("https://"),let u=Catalog.web(override) else {return []}
+                items.append((role,u))
+            } else if (role != "IPA" || profile.route.isEmpty),let u=game.actions?.first(where:{PackagePlan.role($0.label)==role})?.url {
+                items.append((role,PackagePlan.download(u)))
+            }
+        }
+        return items
+    }
+    var body:some View {
+        Section("Cài nhanh") {
+            if let note=profile.setup {Text(note).font(.footnote)}
+            if let path=profile.dataLocation {Label(path,systemImage:"folder.fill").font(.caption).textSelection(.enabled)}
+            TextField("URL IPA thay thế (tùy chọn)",text:$ipa).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            TextField("URL Data thay thế (tùy chọn)",text:$dataURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            Button("Tải và thiết lập",systemImage:"arrow.down.circle.fill"){confirm=true}
+                .disabled(sources.isEmpty || transfers.rows.contains{$0.game==game.id && $0.active} || lib.importing != nil)
+            Button("Chọn IPA và Data từ Tệp",systemImage:"folder.badge.plus"){selecting=true}
+            Text("Chỉ chọn IPA tin cậy. GamePort sẽ tự nhập và ghép game. Nếu cần xác minh, mở trang bên dưới rồi chọn tệp đã tải. Giải nén trước khi chọn ISO hoặc IMG.").font(.caption).foregroundStyle(.secondary)
+            ForEach(Array(transfers.rows.filter{$0.game==game.id}.prefix(3))){job in
+                VStack(alignment:.leading){
+                    Text(job.name).font(.caption.bold()).lineLimit(1)
+                    if job.active {ProgressView(value:job.progress)}
+                    Text(job.status).font(.caption)
+                }
+            }
+        }
+        .fileImporter(isPresented:$selecting,allowedContentTypes:[.item],allowsMultipleSelection:true){result in
+            if case .success(let files)=result {
+                let n=files.filter{$0.pathExtension.lowercased()=="ipa"}.count
+                guard n<=1,files.count-n<=1 else {lib.message="Chọn tối đa một IPA và một tệp Data cho mỗi game.";return}
+                lib.queueFiles(files,game:game,host:host)
+            }
+        }
+        .alert("Tải và tự nhập game?",isPresented:$confirm){
+            Button("Hủy",role:.cancel){}
+            Button("Tải và thiết lập"){
+                lib.profiles[game.id,default:Profile()].favorite=true
+                for (role,u) in sources {transfers.start(u,game,role:role)}
+            }
+        } message:{
+            Text(sources.map{$0.0+" • "+($0.1.host ?? "")}.joined(separator:"\n")+"\nChỉ xác nhận nguồn tin cậy. IPA dùng chung vùng bảo mật. Không ghi đè Data.")
+        }
     }
 }
