@@ -270,7 +270,7 @@ struct GPSettings:View{
     @AppStorage("gp.sync") var sync=true
     var body:some View{
         Form{
-            Section("GamePort Play 2.5.0 • ARM64"){
+            Section("GamePort Play 2.6.0 • ARM64"){
                 Toggle("Đồng bộ khi mở",isOn:$sync)
                 Button("Đồng bộ ngay"){Task{await lib.sync()}}.disabled(lib.syncing)
                 Text(lib.source).font(.footnote)

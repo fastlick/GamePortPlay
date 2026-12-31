@@ -14,17 +14,18 @@ project=root/'LiveContainer.xcodeproj/project.pbxproj'
 project.write_text(project.read_text().replace('INFOPLIST_KEY_CFBundleDisplayName = LiveContainer;', 'INFOPLIST_KEY_CFBundleDisplayName = "GamePort Play";'))
 plist=root/'LiveContainer/Info.plist' 
 info=plistlib.loads(plist.read_bytes())
-info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.5.0',CFBundleVersion='250',
+info.update(CFBundleDisplayName='GamePort Play',CFBundleShortVersionString='2.6.0',CFBundleVersion='260',
             GPHostVersion=info['CFBundleShortVersionString'],UIFileSharingEnabled=True,LSSupportsOpeningDocumentsInPlace=True)
+info['NSFaceIDUsageDescription']='Xác nhận chủ thiết bị trước khi dùng khóa ký GamePort Play.'
 plist.write_bytes(plistlib.dumps(info))
 for path in root.glob('*/Info.plist'):
     if path.parent.name in ['LiveProcess','ShareExtension','LaunchAppExtension']:
         obj=plistlib.loads(path.read_bytes())
-        obj.update(CFBundleShortVersionString='2.5.0',CFBundleVersion='250')
+        obj.update(CFBundleShortVersionString='2.6.0',CFBundleVersion='260')
         path.write_bytes(plistlib.dumps(obj))
 dest=ui/'GamePort'
 dest.mkdir()
-for name in ['Core.swift','Store.swift','Play.swift','Files.swift','Unpack.swift','Provider.swift','GPCert.swift','GPProfile.swift']:
+for name in ['Core.swift','Store.swift','Play.swift','Files.swift','Unpack.swift','Provider.swift','GPCert.swift','GPProfile.swift','GPExport.swift']:
     shutil.copy2(here/name,dest/name)
 tabs=ui/'Models/LCTab.swift'
 patch(tabs,'?? "apps" {','?? "gp" {')
@@ -56,7 +57,7 @@ assert 'forceJIT:false' in (ui/'Views/AppList/LCAppListOperations.swift').read_t
 assert 'host.appRequest = .gpPlay(' in (dest/'Play.swift').read_text()
 assert 'lib.queueFiles([url]' in (dest/'Files.swift').read_text()
 assert 'LCAppListView()' in (ui/'Views/LCTabView.swift').read_text()
-print('Integrated GamePort Play 2.5.0 and LiveContainer',info['GPHostVersion'])
+print('Integrated GamePort Play 2.6.0 and LiveContainer',info['GPHostVersion'])
 
 # Keep fallback extension lookup and application metadata scoped to this host.
 for component in ['LiveContainerSwiftUI/Utilities/LCUtils.m','LiveContainer/LivePlugInSupport/NSExtension+GuestHooks.m']:
@@ -209,3 +210,10 @@ NSString *GPActiveID(void) { return GPReadIdentity()[@"record"]; }
 for file in [header,utils]:
     patch(file,'GPStoreIdentity(NSData *','GPStoreIdentity(NSString * _Nonnull record, NSData *')
 patch(utils,'@{@"key":key,@"pass":password}', '@{@"key":key,@"pass":password,@"record":record}')
+header.write_text(header.read_text()+"""
+NSString * _Nullable GPSealCopy(NSURL * _Nonnull app, NSData * _Nonnull key, NSString * _Nonnull password, NSDictionary<NSString *,NSData *> * _Nonnull rights);
+BOOL GPPackCopy(NSURL * _Nonnull root, NSURL * _Nonnull output);
+""")
+signer.write_text(signer.read_text()+'\n'+(here/'ReSign.h').read_text())
+packer=ui/'Utilities/unarchive.m'
+packer.write_text(packer.read_text()+'\n'+(here/'PackIPA.h').read_text())

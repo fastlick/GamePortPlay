@@ -111,6 +111,9 @@ struct GPCertView:View {
                         if active==r.id {Text("Đang dùng").foregroundStyle(.green)}
                         Text("Team "+r.team+" • Hạn "+r.expiry.formatted(date:.numeric,time:.omitted))
                         if let p=r.info {details(p)}
+                        if r.profile != nil {
+                            NavigationLink("Ký bản sao GamePort Play"){GPExportView(record:r,device:udid)}
+                        }
                         NavigationLink(r.team==host ? "Kiểm tra hồ sơ bản cài":"Hướng dẫn chuyển Team ID"){
                             GPTeamChange(record:r,host:host,udid:udid)
                         }
@@ -187,7 +190,7 @@ struct GPCertView:View {
                 try r.save()
                 self.key=nil;profile=nil;label=""
                 reload()
-                message=r.team==host ? "Đã lưu. Chọn Dùng để ký IPA bên dưới.":"Đã lưu. Khác Team ID nên không thể kích hoạt trên bản cài này."
+                message=r.team==host ? "Đã lưu. Chọn Dùng để ký IPA bên dưới.":"Đã lưu. Khác Team ID. Chọn Ký bản sao GamePort Play."
             } catch {message=error.localizedDescription}
         }
     }
@@ -282,7 +285,7 @@ struct GPTeamChange:View {
             if host != record.team || !GPDevelopmentHost(){
                 Section("Chuyển sang Team "+record.team){
                     Text("1. Sao lưu save và Data ra ngoài ứng dụng. Giữ bản gốc P12 và hồ sơ. Đổi Team có thể làm mất quyền truy cập Keychain và dữ liệu cũ.")
-                    Text("2. Ký toàn bộ IPA GamePort Play trên máy của bạn bằng Apple Development của Team đích. Dùng hồ sơ cho đúng thiết bị, App ID và từng extension. Giữ get-task-allow do hồ sơ cho phép.")
+                    Text("2. Chọn Ký bản sao GamePort Play hoặc ký ngoài ứng dụng bằng Apple Development của Team đích. Dùng hồ sơ cho đúng thiết bị, App ID và từng extension. Giữ get-task-allow do hồ sơ cho phép.")
                     Text("3. Cài bản mới. Kiểm tra Team ID, nhập lại cặp tệp và chọn Dùng để ký IPA.")
                     Text("4. Chạy Kiểm tra JIT-less. Khi đạt, ký lại từng game còn trong kho hoặc nhập lại IPA gốc.")
                 }

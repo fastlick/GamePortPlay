@@ -68,3 +68,23 @@ extension GPProfile {
         return notes
     }
 }
+
+extension GPProfile {
+    func exportID(current:String,requested:String,udid:String)throws->String {
+        let value=requested.trimmingCharacters(in:.whitespacesAndNewlines)
+        let labels=value.components(separatedBy:".")
+        guard value.utf8.count<=180,labels.count>=2,labels.allSatisfy({part in
+            !part.isEmpty && part.utf8.allSatisfy{ (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0==45 }
+        }) else {throw GPError.invalid("Bundle ID không hợp lệ.")}
+        guard value.lowercased() != current.lowercased() else {throw GPError.invalid("Chọn Bundle ID khác bản đang chạy để giữ dữ liệu cũ.")}
+        let errors=issues(bundleID:value,udid:udid)
+        guard errors.isEmpty else {throw GPError.invalid(errors.joined(separator:" "))}
+        return value
+    }
+    var suggestion:String {
+        let pattern=String(bundle.drop(while:{$0 != "."}).dropFirst())
+        if pattern=="*" {return "com.fastlick.gameport.play.t"+team.lowercased()}
+        if pattern.hasSuffix(".*"){return String(pattern.dropLast())+"gp"+team.lowercased()}
+        return pattern
+    }
+}

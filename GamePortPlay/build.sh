@@ -43,7 +43,7 @@ app=pathlib.Path(sys.argv[1])
 p=plistlib.loads((app/'Info.plist').read_bytes())
 assert p['CFBundleDisplayName']=='GamePort Play'
 assert p['CFBundleIdentifier']=='com.fastlick.gameport.play.host'
-assert p['CFBundleShortVersionString']=='2.5.0'
+assert p['CFBundleShortVersionString']=='2.6.0'
 assert p['MinimumOSVersion']=='18.0'
 assert len(json.loads((app/'catalog.json').read_bytes()))>20
 ui=(app/'Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI').read_bytes()
@@ -63,8 +63,8 @@ if [[ -e "$host/.git" ]]; then
   (cd out/Source/Host; find . -type f -exec shasum -a 256 {} + > ../Host-SHA256.txt)
 fi
 cd out
-ditto -c -k --keepParent Payload GamePort-Play-2.5.0-unsigned.ipa
-if [[ -d Source ]]; then ditto -c -k --keepParent Source GamePort-Play-2.5.0-Source.zip; fi
-unzip -tq GamePort-Play-2.5.0-unsigned.ipa
+ditto -c -k --keepParent Payload GamePort-Play-2.6.0-unsigned.ipa
+if [[ -d Source ]]; then ditto -c -k --keepParent Source GamePort-Play-2.6.0-Source.zip; fi
+unzip -tq GamePort-Play-2.6.0-unsigned.ipa
 shopt -s nullglob
 shasum -a 256 *.ipa *Source.zip | tee SHA256.txt

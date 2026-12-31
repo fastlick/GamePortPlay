@@ -1,4 +1,4 @@
-# GamePort Play 2.5.0 • iPhone ARM64, iOS 18+
+# GamePort Play 2.6.0 • iPhone ARM64, iOS 18+
 
 Modified by GamePort, 2026-12-31. This is an unofficial, modified build of LiveContainer 3.8.18, distributed under GNU AGPL v3, without warranty. Original copyright notices and license are retained. Source and build scripts accompany the IPA. The separate app identifier com.fastlick.gameport.play.host keeps v2.0 data separate. Do not install over an existing LiveContainer installation. Both register the same URL scheme.
 
@@ -17,13 +17,13 @@ Vào IPA, nhấn + để nhập từng tệp. Để thử lại với IPA hoặc
 
 From https://github.com/fastlick/GamePortPlay/tree/main/GamePortPlay, use a clean checkout of https://github.com/LiveContainer/LiveContainer at 527ea7ec64b4a2ac9de4016cc7d20969a32e81f1 with submodules in a sibling Host directory. Run bash build.sh ../Host on a macOS runner with Xcode. The source archive includes a pristine Host snapshot, the pinned litehook dependency, Package.resolved, integration script and GamePort source. From an extracted archive run cd Source/GamePortPlay and then bash build.sh ../Host. Use a fresh extraction each time. The script checks the bundled source manifest before applying changes. The overlay modifies app identity, icon, default navigation, internal guest request routing and download callbacks. LiveContainer remains responsible for signing and guest launch. No signing identity, guest game or separate SideStore distribution is packaged. Use trusted IPA files only. See https://livecontainer.github.io/ for upstream documentation.
 
-### Data trong 2.5.0
+### Data trong 2.6.0
 
 ZIP, RAR và RAR5 đơn phần được giải nén bằng libarchive hệ thống. Giữ gói gốc. Cần dung lượng cho cả hai bản và 512 MiB dự phòng. Tối đa 128 mục cấp đầu, 50.000 mục tổng cộng và 96 GiB sau giải nén. Không tự xử lý gói có mật khẩu, nhiều phần, lồng nhau hoặc nhiều IPA. Chỉ nhập gói tin cậy có quyền sử dụng.
 
 Mỗi game có thể lưu thư mục đích riêng trong Documents ở Cài nhanh → Thư mục Data. Nếu chưa nhận diện được đường dẫn, kiểm tra hướng dẫn của bản port trước khi lưu. Giữ nguyên cây thư mục, tự gắn vào Documents khi gói có tiền tố Documents chung và chưa cấu hình đường dẫn khác, không hợp nhất thư mục trùng tên. Đường dẫn được lưu không chứng minh game tương thích. Các bản port cần Library hoặc cấu trúc riêng có thể cần thao tác thủ công.
 
-### Certificate Manager 2.5.0
+### Certificate Manager 2.6.0
 
 Trong Cài đặt hoặc Cài nhanh, chọn Certificate Manager, chọn tệp .p12 hoặc .pfx chứa khóa riêng và nhập mật khẩu trên iPhone. Mục này kiểm tra khóa, Team ID và ngày hết hạn. Dùng Chẩn đoán JIT-less để kiểm tra thêm. Chứng chỉ ngoài được ưu tiên trên máy này. Xóa chứng chỉ ngoài để dùng lại cấu hình gốc. Không gửi mật khẩu hay tệp khóa lên GitHub.
 
@@ -33,6 +33,10 @@ Trong Certificate Manager, chọn P12 hoặc PFX rồi chọn hồ sơ .mobilepr
 
 ### Chuyển Team ID trong 2.5
 
-Chọn Certificate Manager → Hướng dẫn chuyển Team ID. Đối chiếu App ID (cả wildcard), ngày hết hạn, loại hồ sơ và UDID nhập tay. Hồ sơ nhúng liệt kê các chứng chỉ được phép, không chứng minh chứng chỉ nào đã ký ứng dụng. Không gửi P12 lên GitHub. Sao lưu dữ liệu trước khi đổi Team. Dùng chứng chỉ Apple Development hợp lệ để ký GamePort Play và các extension với hồ sơ tương ứng của Team đích, sau đó nhập lại P12 trên thiết bị. Đây là thao tác ký ngoài ứng dụng. Không sử dụng hai Team đồng thời.
+Chọn Certificate Manager → Hướng dẫn chuyển Team ID. Đối chiếu App ID (cả wildcard), ngày hết hạn, loại hồ sơ và UDID nhập tay. Hồ sơ nhúng liệt kê các chứng chỉ được phép, không chứng minh chứng chỉ nào đã ký ứng dụng. Không gửi P12 lên GitHub. Sao lưu dữ liệu trước khi đổi Team. Dùng chứng chỉ Apple Development hợp lệ để ký GamePort Play và các extension với hồ sơ tương ứng của Team đích, sau đó nhập lại P12 trên thiết bị. Bản 2.6 hỗ trợ ký bản sao ngay trên thiết bị. Không sử dụng hai Team đồng thời.
 
 Kích hoạt chứng chỉ trùng Team của bản cài rồi bấm Kiểm tra JIT-less. Nếu đạt, chọn từng game để xác nhận ký lại bằng LiveContainer. Game ẩn, bị khóa, đang chạy, tắt ký hoặc cần JIT không thể ký lại từ đây. Bài kiểm tra dùng thư viện mẫu, không bảo đảm tương thích với mọi IPA.
+
+### Ký bản sao 2.6
+
+Certificate Manager → chọn cặp P12 và hồ sơ Apple Development → Ký bản sao GamePort Play. Dùng khóa bạn có quyền sử dụng, UDID của máy đích và Bundle ID riêng. Bản xuất dùng Team đích, không sửa bản cài hoặc chuyển dữ liệu. Sau khi xác thực chủ thiết bị, trình ký kiểm tra chứng chỉ trực tuyến và ký các thư viện, framework, extension và ứng dụng trong thư mục tạm. Nếu giữ extension cần một hồ sơ bao phủ tất cả ID. Bản sao chỉ yêu cầu quyền cơ bản nên các tính năng phụ thuộc App Groups có thể không hoạt động. Lưu IPA trước khi rời màn hình. Hồ sơ bên trong có thể chứa UDID. Không chia sẻ công khai. Cài đặt là bước riêng do iOS xác minh. Chưa xác nhận trên máy thật.
