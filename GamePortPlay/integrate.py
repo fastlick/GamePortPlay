@@ -54,7 +54,7 @@ for image in json.loads((icons/'Contents.json').read_text())['images']:
     if 'filename' in image: shutil.copyfile(here/'out/AppIcon.png',icons/image['filename'])
 assert 'forceJIT:false' in (ui/'Views/AppList/LCAppListOperations.swift').read_text()
 assert 'host.appRequest = .gpPlay(' in (dest/'Play.swift').read_text()
-assert 'host.appRequest = .install(' in (dest/'Files.swift').read_text()
+assert 'lib.queueFiles([url]' in (dest/'Files.swift').read_text()
 assert 'LCAppListView()' in (ui/'Views/LCTabView.swift').read_text()
 print('Integrated GamePort Play 2.2 and LiveContainer',info['GPHostVersion'])
 

@@ -61,8 +61,8 @@ struct Folder:View {
                             ShareLink(item:f.url){Label("Chia sẻ",systemImage:"square.and.arrow.up")}
                             Spacer()
                             Menu {
-                                if area=="Downloads" && !f.directory && f.url.pathExtension.lowercased()=="ipa" {
-                                    Button("Nhập vào kho IPA"){importingIPA=f.url}
+                                if area=="Downloads" && !f.directory && ["ipa","iso","img"].contains(f.url.pathExtension.lowercased()) {
+                                    Button("Thiết lập cho game"){importingIPA=f.url}
                                 }
                                 Button("Đổi tên"){rename=f.url;name=f.url.lastPathComponent;editing=true}
                                 if ["json","txt","ini","toml"].contains(f.url.pathExtension.lowercased()), f.bytes<524288,!f.directory {Button("Sửa bản văn"){edit=f}}
@@ -124,9 +124,9 @@ struct Folder:View {
         .confirmationDialog("Xóa vĩnh viễn \(deletion?.lastPathComponent ?? "") và toàn bộ nội dung?",isPresented:Binding(get:{deletion != nil},set:{if !$0 {deletion=nil}}),titleVisibility:.visible){
             if let target=deletion {Button("Xóa vĩnh viễn",role:.destructive){run {try Disk.fm.removeItem(at:target)}}}
         }
-        .confirmationDialog("Chỉ nhập IPA tin cậy. Ứng dụng khách dùng chung vùng lưu trữ của trình chạy.",isPresented:Binding(get:{importingIPA != nil},set:{if !$0 {importingIPA=nil}}),titleVisibility:.visible) {
+        .confirmationDialog("Chỉ nhập IPA hoặc Data tin cậy. Ứng dụng khách dùng chung vùng lưu trữ của trình chạy.",isPresented:Binding(get:{importingIPA != nil},set:{if !$0 {importingIPA=nil}}),titleVisibility:.visible) {
             if let url=importingIPA {
-                Button("Nhập IPA"){host.appRequest = .install(url);host.selectedTab="apps"}
+                Button("Tiếp tục"){lib.queueFiles([url],game:game,host:host)}
             }
         }
         .sheet(item:$edit){f in TextFile(file:f.url,game:game)}

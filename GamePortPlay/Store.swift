@@ -216,7 +216,7 @@ extension Library {
                     queue.rows[i].status="Data đang chờ gán IPA"
                     continue
                 }
-                guard !queue.rows.contains(where:{$0.game==id && $0.role=="IPA"}) else {continue}
+                guard !queue.rows.contains(where:{$0.game==id && $0.role=="IPA" && ($0.active || $0.saved != nil)}) else {continue}
                 queue.rows[i].role=nil
                 guard let target=PackagePlan.target(name,id:bid) else {throw GPError.invalid("Chưa có quy tắc Data. Tệp được giữ trong Tải về.")}
                 guard !app.isAppRunning else {throw GPError.invalid("Đóng game rồi thử gắn Data lại.")}

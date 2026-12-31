@@ -11,7 +11,7 @@ Quy tắc mặc định trong Documents của vùng dữ liệu đã chọn là 
 
 Ký IPA bằng phương thức tương thích với LiveContainer, giữ các extension cần thiết. Mở Settings để thiết lập ký JIT-less trong ứng dụng. Chỉ nhập game bạn tin cậy và có quyền sử dụng. Mã khách có thể truy cập dữ liệu khác trong ứng dụng này. Không nhập ứng dụng ngân hàng, mật khẩu hoặc tài khoản nhạy cảm.
 
-Vào IPA, nhấn + để nhập từng tệp. Với IPA đã tải trong Play, chọn Tệp → game → Tải về → Thao tác → Nhập vào kho IPA. Mở thử từ kho IPA. Trong Play chọn game → Thiết lập chơi → chọn IPA vừa nhập. Có thể thêm game riêng bằng dấu + ở Thư viện. Không gán game bị ẩn, khóa hoặc cần JIT. Nút Chơi gửi yêu cầu nội bộ không JIT qua bộ quản lý IPA. Nếu game không tương thích, đừng coi việc nhập thành công là đã chơi được. Dữ liệu trong Documents/GamePort tách khỏi thư mục khách. Save và mod cần sao chép thủ công vào đúng nơi game hỗ trợ.
+Vào IPA, nhấn + để nhập từng tệp. Để thử lại với IPA hoặc Data đã tải trong Play, chọn Tệp → game → Tải về → Thao tác → Thiết lập cho game. Mở thử từ kho IPA. Trong Play chọn game → Thiết lập chơi → chọn IPA vừa nhập. Có thể thêm game riêng bằng dấu + ở Thư viện. Không gán game bị ẩn, khóa hoặc cần JIT. Nút Chơi gửi yêu cầu nội bộ không JIT qua bộ quản lý IPA. Nếu game không tương thích, đừng coi việc nhập thành công là đã chơi được. Dữ liệu trong Documents/GamePort tách khỏi thư mục khách. Save và mod cần sao chép thủ công vào đúng nơi game hỗ trợ.
 
 ## Reproduction
 
