@@ -28,6 +28,9 @@ import Foundation
 let root=URL(fileURLWithPath:CommandLine.arguments[1])
 var ids=Set<UUID>()
 for name in ["Orbit","Pulse"] {
+    let report=try GPInspect.read(URL(fileURLWithPath:"out/WebDemos/"+name+".ipa"))
+    precondition(report.web && report.format.contains("ARM64"))
+    print("PASS ARM64 and HTML inspection",name)
     let pack=try WebPack.unpack(URL(fileURLWithPath:"out/WebDemos/"+name+".ipa"),into:root)
     ids.insert(pack.id)
     let dir=root.appendingPathComponent(pack.id.uuidString)
@@ -39,6 +42,6 @@ for f in ["bad","native"] {precondition((try? WebPack.unpack(URL(fileURLWithPath
 precondition((try? WebPack.unpack(URL(fileURLWithPath:"out/WebDemos/Pulse.ipa"),into:root,limit:100))==nil)
 print("PASS independent web games, native rejection, traversal and size limits")
 SWIFT
-swiftc -import-objc-header Archive.h Core.swift WebPack.swift "$d/main.swift" -larchive -o "$d/check"
+swiftc -import-objc-header Archive.h Core.swift GPInspect.swift WebPack.swift "$d/main.swift" -larchive -o "$d/check"
 "$d/check" "$d/games"
 rm out/bad.ipa out/native.ipa

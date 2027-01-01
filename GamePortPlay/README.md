@@ -1,6 +1,14 @@
-# GamePort Play 2.9.0 • iPhone ARM64, iOS 18+
+# GamePort Play 3.0.0 • iPhone ARM64, iOS 18+
 
-Modified by GamePort, 2026-12-31. This is an unofficial, modified build of LiveContainer 3.8.18, distributed under GNU AGPL v3, without warranty. Original copyright notices and license are retained. Source and build scripts accompany the IPA. The separate app identifier com.fastlick.gameport.play.host keeps v2.0 data separate. Do not install over an existing LiveContainer installation. Both register the same URL scheme.
+Modified by GamePort, 2027-01-01. This is an unofficial, modified build of LiveContainer 3.8.18, distributed under GNU AGPL v3, without warranty. Original copyright notices and license are retained. Source and build scripts accompany the IPA. The separate app identifier com.fastlick.gameport.play.host keeps v2.0 data separate. Do not install over an existing LiveContainer installation. Both register the same URL scheme.
+
+## Game native 3.0
+
+Trong Play → Game native, mở Strike hoặc Circuit. Hai trò chơi Swift được biên dịch trước cùng launcher, dùng chung chữ ký của ứng dụng và lưu kỷ lục hoặc màn chơi trên máy. Ký cả ứng dụng với hồ sơ phù hợp trước khi cài.
+
+Chọn IPA từ Tệp để đọc Info.plist và phần đầu Mach-O ngay trên máy. Có thể chọn nhiều IPA. Báo cáo chỉ mô tả cấu trúc, không xác thực chữ ký, DRM hay khả năng chơi. Với IPA có www hoặc public, mục HTML5 chỉ sử dụng nội dung web tương thích.
+
+Ad Hoc thiếu get-task-allow không dùng được đường chạy khách của LiveContainer. Một executable ARM64 độc lập có vòng đời ứng dụng và tài nguyên riêng. Để tích hợp thêm game theo cách của Strike và Circuit, cần mã nguồn hoặc thư viện iOS được phép tích hợp với giao diện khởi chạy phù hợp, sau đó build và ký lại launcher. Chưa hỗ trợ khởi chạy trực tiếp FIFA 21 hoặc Watch Dogs từ IPA.
 
 ## Sử dụng
 
